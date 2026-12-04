@@ -1,0 +1,12 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/*/musica*.mp4
+  Cache-Control: public, max-age=2592000
+
+/*/phaser.min.js
+  Cache-Control: public, max-age=2592000
+
+/shared/*
+  Cache-Control: public, max-age=2592000
