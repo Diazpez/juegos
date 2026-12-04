@@ -15,8 +15,8 @@ wrangler.toml
 ```
 
 ## Publicar
-1. Subir este repositorio a GitHub como `Diazpez/games`.
-2. En Cloudflare: Workers & Pages → Create → Pages → Connect to Git → `Diazpez/games`.
+1. Subir este repositorio a GitHub como `Diazpez/juegos`.
+2. En Cloudflare: Workers & Pages → Create → Pages → Connect to Git → `Diazpez/juegos`.
    - Framework preset: None · Build command: (vacío) · Build output directory: `public`
 3. Custom domains → `juegos.aviacionline.com`.
 4. Cada push a `main` publica todo.
