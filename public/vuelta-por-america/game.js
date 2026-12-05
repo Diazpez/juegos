@@ -1416,14 +1416,18 @@ class Sigmet extends Phaser.Scene {
   // elige la tanda de carteles del tramo, dibuja sus texturas y, si hace falta, alarga el tramo para que entren todos
   planBoards(cfg){
     this.tbPlan = null;
-    if (cfg.special === 'pacific') return;
+    if (cfg.special === 'pacific'){ this.tbImg.x = -9999; return; }
     const list = CARTELES[LANG] || CARTELES.es;
     let i = 0; try { i = (parseInt(localStorage.getItem(CARTEL_KEY), 10) || 0) % list.length; localStorage.setItem(CARTEL_KEY, String((i + 1) % list.length)); } catch (e) { i = Math.floor(Math.random() * list.length); }
     const seq = list[i], Tx = this.textures, U = this.U;
     const logo = Tx.exists('logoLight') ? Tx.get('logoLight').getSourceImage() : null;
+    // primero se sueltan las texturas del tramo anterior (el cartel no puede quedar apuntando a una textura borrada)
+    this.tbImg.setTexture('billboard').x = -9999; this.tbLit.setTexture('billboard');
+    for (const key of this.tbKeys || []) if (Tx.exists(key)) Tx.remove(key);
+    this.tbKeys = [];
     const sizes = seq.map((txt, k) => {
       const b = LM.textBoard(U, plain(txt), logo, FONT);
-      for (const [key, cv] of [['tb' + k, b.col], ['tbL' + k, b.lit]]){ if (Tx.exists(key)) Tx.remove(key); Tx.addCanvas(key, cv); }
+      for (const [key, cv] of [['tb' + k, b.col], ['tbL' + k, b.lit]]){ if (Tx.exists(key)) Tx.remove(key); Tx.addCanvas(key, cv); this.tbKeys.push(key); }
       return [b.wU, b.hU];
     });
     const start = 560, sp = 0.95, gap = 8 * this.cruise;
