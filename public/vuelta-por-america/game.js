@@ -1239,9 +1239,10 @@ class Sigmet extends Phaser.Scene {
       if (this.mapAnim >= 1 && this.mapT > 0.5){ this.mapC.setVisible(false); this.shopC.setVisible(false); this.peek = null; this.peekImg.setVisible(false); this.tPeek.setVisible(false); this.startLeg(); }
       return;
     }
-    if (p && this.tipBox && (st === 'over' || st === 'gameover')){ const B = this.tipBox; if (p.x > B.x && p.x < B.x + B.w && p.y > B.y && p.y < B.y + B.h){ sfx('tap'); track('vpa_learn_click', {topic: B.topic, link_url: B.url, level: this.trip.leg + 1}); try { window.open(B.url, '_blank', 'noopener'); } catch (e) {} return; } }
+    // la gestoría (y el auditor que espía) tienen prioridad sobre el enlace de la nota, que queda debajo
     if (st === 'over' && this.gestOpen) return this.gestPress(p);
     if (st === 'over' && this.peekHit(p)) return;
+    if (p && this.tipBox && (st === 'over' || st === 'gameover')){ const B = this.tipBox; if (p.x > B.x && p.x < B.x + B.w && p.y > B.y && p.y < B.y + B.h){ sfx('tap'); track('vpa_learn_click', {topic: B.topic, link_url: B.url, level: this.trip.leg + 1}); try { window.open(B.url, '_blank', 'noopener'); } catch (e) {} return; } }
     if (st === 'over'){ if (this.overT > 0.7) this.startLeg(); return; }
     if (st === 'gameover' || st === 'won'){ if (this.overT > 0.9) this.goTitle(); return; }
     if (st === 'pause') this.state = 'play';
