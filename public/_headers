@@ -10,3 +10,6 @@
 
 /shared/*
   Cache-Control: public, max-age=2592000
+
+/*/tango.mp4
+  Cache-Control: public, max-age=2592000

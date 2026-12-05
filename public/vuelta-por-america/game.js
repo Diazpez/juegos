@@ -337,10 +337,11 @@ const VOL = (() => {
 const MUSIC = (() => {
   let on = true, lastMaster = 8;
   // dos temas que se van alternando; cada sesión arranca por el siguiente
-  const TRACKS = ['musica.mp4', 'musica2.mp4'];
+  const TRACKS = ['musica.mp4', 'musica2.mp4', 'musica3.mp4'];
   let ti = 0; try { ti = (+localStorage.getItem('aviacionline_vpa_tema') || 0) % TRACKS.length; localStorage.setItem('aviacionline_vpa_tema', String(ti + 1)); } catch (e) {}
   const a = new Audio(); a.src = TRACKS[ti]; a.loop = false; a.preload = 'auto'; a.volume = 0.5;
-  a.addEventListener('ended', () => { ti = (ti + 1) % TRACKS.length; a.src = TRACKS[ti]; play(); });
+  let special = null;   // tema especial (el tango del comandante) que reemplaza a la lista mientras dura
+  a.addEventListener('ended', () => { if (special){ a.currentTime = 0; play(); return; } ti = (ti + 1) % TRACKS.length; a.src = TRACKS[ti]; play(); });
   let unlocked = false, target = 0.5, cur = 0.5;
   const play = () => { if (!on || document.hidden || VOL.music() <= 0) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); };
   const unlock = () => { unlocked = true; play(); };
@@ -352,13 +353,20 @@ const MUSIC = (() => {
     toggle(){ if (VOL.get('master') > 0){ lastMaster = VOL.get('master'); VOL.set('master', 0); } else VOL.set('master', lastMaster || 8); },
     sync(){ if (VOL.music() <= 0) a.pause(); else if (unlocked && a.paused) play(); },
     level(v){ target = v; },
+    // pone un tema especial (o vuelve a la lista con null)
+    special(src){
+      if (src === special) return;
+      special = src;
+      if (src){ a.src = src; a.currentTime = 0; } else { ti = (ti + 1) % TRACKS.length; a.src = TRACKS[ti]; }
+      if (unlocked) play();
+    },
     tick(dt){ cur = clamp(cur + clamp(target - cur, -dt * 0.6, dt * 0.6), 0, 1); a.volume = clamp(cur * 2 * VOL.music(), 0, 1); },
   };
 })();
 
 // ---------- avisos de voz del TCAS (Web Audio: se pueden disparar en cualquier momento tras el primer toque) ----------
 const SFX = (() => {
-  let ctx = null, out = null; const bufs = {}, last = {};
+  let ctx = null, out = null, eng = null; const bufs = {}, last = {};
   const data = window.SIGMET_SFX || {};
   const unlock = () => {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -401,14 +409,23 @@ const SFX = (() => {
       whoosh: sr => gen(sr, 0.55, (t, st) => { const k = t / 0.55, fc = 300 + 1800 * Math.sin(Math.PI * k); st.y = (st.y || 0) + lpA(sr, fc) * (rnd() - (st.y || 0)); return st.y * 1.1 * Math.sin(Math.PI * k) ** 2; }),
       peek: sr => gen(sr, 0.5, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 2500) * (x - (st.y || 0)); const env = Math.min(1, t / 0.04) * (t < 0.3 ? 1 : Math.exp(-(t - 0.3) * 18)); return (x - st.y) * 0.22 * env; }),
       // motor turbofán: silbido del fan que sube, rugido de aire filtrado y retumbo grave, pasado a "8 bits"
-      start: sr => crush(sr, gen(sr, 1.7, (t, st) => {
-        const k = Math.min(1, t / 1.35), ks = k * k * (3 - 2 * k), f = 320 + 2300 * ks;
-        st.p = (st.p || 0) + f / sr; st.q = (st.q || 0) + 55 / sr;
-        const x = rnd(); st.y = (st.y || 0) + lpA(sr, 180 + 1600 * ks) * (x - (st.y || 0)); st.z = (st.z || 0) + lpA(sr, 90) * (x - (st.z || 0));
-        const whine = (Math.sin(TAU * st.p) * 0.6 + Math.sin(TAU * st.p * 2.03) * 0.25) * (0.15 + 0.35 * ks);
-        const roar = (st.y - st.z) * (0.5 + 1.6 * ks), rumble = Math.sin(TAU * st.q) * 0.18 * ks;
-        return (whine * 0.35 + roar + rumble) * Math.min(1, t * 6) * (t > 1.45 ? Math.max(0, 1 - (t - 1.45) * 4) : 1);
+      start: sr => crush(sr, gen(sr, 2.8, (t, st) => {
+        // puesta en marcha más larga y grave: el fan acelera despacio
+        const k = Math.min(1, t / 2.3), ks = k * k * (3 - 2 * k), f = 150 + 1250 * ks;
+        st.p = (st.p || 0) + f / sr; st.q = (st.q || 0) + (38 + 14 * ks) / sr;
+        const x = rnd(); st.y = (st.y || 0) + lpA(sr, 120 + 1000 * ks) * (x - (st.y || 0)); st.z = (st.z || 0) + lpA(sr, 60) * (x - (st.z || 0));
+        const whine = (Math.sin(TAU * st.p) * 0.6 + Math.sin(TAU * st.p * 2.03) * 0.2) * (0.12 + 0.3 * ks);
+        const roar = (st.y - st.z) * (0.5 + 1.5 * ks), rumble = Math.sin(TAU * st.q) * 0.3 * (0.3 + 0.7 * ks);
+        return (whine * 0.32 + roar + rumble) * Math.min(1, t * 3) * (t > 2.5 ? Math.max(0, 1 - (t - 2.5) * 3.3) : 1);
       })),
+      // motor en crucero: lazo continuo de 4 s (fan, aire y retumbo), con los extremos fundidos para que no se note el corte
+      engine: sr => { const L = 4, X = 0.5, d = gen(sr, L + X, (t, st) => {
+          st.p = (st.p || 0) + 1450 / sr; st.q = (st.q || 0) + 50 / sr;
+          const x = rnd(); st.y = (st.y || 0) + lpA(sr, 900) * (x - (st.y || 0)); st.z = (st.z || 0) + lpA(sr, 80) * (x - (st.z || 0));
+          return (st.y - st.z) * 1.2 + st.z * 1.6 + Math.sin(TAU * st.p) * 0.04 + Math.sin(TAU * st.q) * 0.16 * (1 + 0.15 * Math.sin(t * 2.1));
+        }), n = Math.floor(sr * L), m = Math.floor(sr * X), out = d.slice(0, n);
+        for (let i = 0; i < m; i++){ const w = i / m; out[i] = out[i] * w + d[n + i] * (1 - w); }
+        return crush(sr, out); },
       despegue: sr => crush(sr, gen(sr, 2.4, (t, st) => {
         // empuje de despegue: rugido ancho, zumbido "buzzsaw" de las puntas del fan y silbido agudo
         st.p = (st.p || 0) + (118 - 8 * t) / sr; st.w = (st.w || 0) + 2650 / sr;
@@ -434,7 +451,7 @@ const SFX = (() => {
   })();
   const GAP = {traffic: 1.3, climb: 1.3, descend: 1.3, clear: 1.3, point: 0.05, scribble: 0.08, zap: 0.35, thunder: 1, whoosh: 0.25};
   // nivel de cada efecto (pico), para que ninguno tape a los demás
-  const LEVEL = {tap: 0.3, point: 0.3, scribble: 0.25, zap: 0.35, thunder: 0.5, whoosh: 0.45, buy: 0.4, life: 0.4, deny: 0.4, arrive: 0.45, gameover: 0.5, crash: 0.8, bolt: 0.75, stamp: 0.7, peek: 0.45};
+  const LEVEL = {engine: 0.6, start: 0.6, tap: 0.3, point: 0.3, scribble: 0.25, zap: 0.35, thunder: 0.5, whoosh: 0.45, buy: 0.4, life: 0.4, deny: 0.4, arrive: 0.45, gameover: 0.5, crash: 0.8, bolt: 0.75, stamp: 0.7, peek: 0.45};
   const synth = k => { if (bufs[k] || !SYN[k]) return; const d = SYN[k](ctx.sampleRate); let pk = 0; for (const x of d) pk = Math.max(pk, Math.abs(x)); const g = pk ? (LEVEL[k] ?? 0.55) / pk : 1; for (let i = 0; i < d.length; i++) d[i] *= g; const b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); bufs[k] = b; };
   // caja registradora sintetizada: dos golpes del cajón y la campanita
   const makeCaja = () => {
@@ -457,6 +474,16 @@ const SFX = (() => {
       src.connect(g); g.connect(out); src.start();
     },
     sync(){ if (out) out.gain.value = VOL.sfx() * 1.25; },
+    // ruido de motor continuo durante el vuelo (nivel 0 = apagado)
+    engine(level){
+      if (!ctx) return;
+      if (!eng){
+        synth('engine'); if (!bufs.engine) return;
+        const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs.engine; src.loop = true; g.gain.value = 0;
+        src.connect(g); g.connect(out); src.start(); eng = {src, g};
+      }
+      eng.g.gain.setTargetAtTime(level, ctx.currentTime, level > 0 ? 0.6 : 0.25);
+    },
     // pitido corto para probar el volumen de efectos
     beep(){
       if (!ctx || VOL.sfx() <= 0) return;
@@ -593,7 +620,7 @@ class Sigmet extends Phaser.Scene {
     this.columns = []; this.warns = []; this.planes = []; this.pops = [];
     this.goTitle();
     const h = (location.hash || '').toLowerCase();
-    if (h.includes('dios') || h.includes('god')) this.god = true;
+    if (h.includes('dios') || h.includes('god') || h.includes('sully')) this.toggleGod(true);
     const m = h.match(/nivel-?(\d+)|level-?(\d+)/);
     if (m){ const n = clamp(+(m[1] || m[2]), 1, LEGS); this.trip.leg = n - 1; this.setMarks(this.trip.leg); }
 
@@ -1122,6 +1149,11 @@ class Sigmet extends Phaser.Scene {
   // ---------- control ----------
   toggleGod(on){
     this.god = on === undefined ? !this.god : on;
+    // modo Sully (pruebas): arranca con US$ 100.000 y 15.000 horas de vuelo
+    if (this.god){
+      this.cash = Math.max(this.cash || 0, 100000); this.saveCash();
+      if ((this.trip.score || 0) < 15000){ this.trip.score = 15000; this.trip.mark = 15; if (this.state !== 'play') this.score = 15000; this.saveTrip(); }
+    }
     this.pops.push({x: this.W / 2, y: this.H * 0.5, t: 2, s: T(this.god ? 'godon' : 'godoff')});
   }
   press(p){
@@ -1972,6 +2004,9 @@ class Sigmet extends Phaser.Scene {
     } else { pb.setVisible(false); this.pauseBox = null; }
     if (sb && this.ui.getIndex && this.ui.getIndex(this.sndBtn) < this.ui.length - 1) this.ui.bringToTop(this.sndBtn);
     if (this.volOpen){ this.volC.setVisible(true); this.renderVol(); }
+    { const P = this.P, ph = this.phase, lv = st === 'play' && P && P.alive ? (ph === 'ground' ? 0.16 : ph === 'air' ? 0.22 : 0.12) : st === 'arrive' ? 0.05 : 0;
+      if (lv !== this._eng){ this._eng = lv; SFX.engine(lv); } }
+    MUSIC.special(this.autoPilot && (st === 'play' || st === 'arrive' || st === 'pause') ? 'tango.mp4' : null);
     MUSIC.level(st === 'pause' ? 0.15 : st === 'play' || st === 'arrive' ? 0.5 : st === 'gameover' ? 0.25 : 0.38);
     MUSIC.tick(1 / 60);
     // nombre del nivel especial al despegar
