@@ -384,6 +384,9 @@ const SFX = (() => {
     const lpA = (sr, fc) => 1 - Math.exp(-TAU * fc / sr);
     const notes = (sr, list, wave, vol, gap = 0) => { let t0 = 0; const segs = list.map(([fq, d]) => { const s0 = t0; t0 += d + gap; return [fq, s0, d]; });
       return gen(sr, t0 + 0.05, (t, st) => { let v = 0; for (const [fq, s0, d] of segs){ const u = t - s0; if (u >= 0 && u < d){ st[s0] = (st[s0] || 0) + fq / sr; v += wave(st[s0]) * Math.min(1, u * 200) * Math.min(1, (d - u) * 60); } } return v * vol; }); };
+    // reduce a 6 bits y retiene cada muestra 3 veces: el sonido queda "de consola" sin perder el carácter del motor
+    const crush = (sr, d) => { let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); const g = pk ? 1 / pk : 1, q = 32;
+      const src = d.slice(); for (let i = 0; i < d.length; i++){ const h = i - (i % 3); d[i] = Math.round(src[h] * g * q) / q; } return d; };
     return {
       point: sr => gen(sr, 0.12, (t, st) => { st.p = (st.p || 0) + (t < 0.045 ? 988 : 1319) / sr; return sq(st.p) * 0.16 * Math.exp(-t * 14); }),
       tap: sr => gen(sr, 0.05, (t, st) => { st.p = (st.p || 0) + 1500 / sr; return sq(st.p) * 0.13 * Math.exp(-t * 60); }),
@@ -397,10 +400,23 @@ const SFX = (() => {
         return st.y * 0.9 * Math.sin(Math.PI * Math.min(1, t / 0.35)) + (t > 0.12 ? sq(st.p) * 0.08 * Math.exp(-(t - 0.12) * 12) : 0); }),
       whoosh: sr => gen(sr, 0.55, (t, st) => { const k = t / 0.55, fc = 300 + 1800 * Math.sin(Math.PI * k); st.y = (st.y || 0) + lpA(sr, fc) * (rnd() - (st.y || 0)); return st.y * 1.1 * Math.sin(Math.PI * k) ** 2; }),
       peek: sr => gen(sr, 0.5, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 2500) * (x - (st.y || 0)); const env = Math.min(1, t / 0.04) * (t < 0.3 ? 1 : Math.exp(-(t - 0.3) * 18)); return (x - st.y) * 0.22 * env; }),
-      start: sr => gen(sr, 1.0, (t, st) => { const f = 70 + 90 * Math.min(1, t / 0.8); st.p = (st.p || 0) + f / sr; const x = saw(st.p) * 0.6 + rnd() * 0.25;
-        st.y = (st.y || 0) + lpA(sr, 500 + t * 500) * (x - (st.y || 0)); return st.y * 0.5 * Math.min(1, t * 3) * (t > 0.8 ? Math.exp(-(t - 0.8) * 8) : 1); }),
-      despegue: sr => gen(sr, 1.3, (t, st) => { st.p = (st.p || 0) + (95 + 50 * t) / sr; const x = rnd() * 0.8 + saw(st.p) * 0.3;
-        st.y = (st.y || 0) + lpA(sr, 400 + 1400 * Math.min(1, t / 0.7)) * (x - (st.y || 0)); return st.y * 0.6 * Math.min(1, t * 4) * Math.exp(-Math.max(0, t - 0.6) * 3); }),
+      // motor turbofán: silbido del fan que sube, rugido de aire filtrado y retumbo grave, pasado a "8 bits"
+      start: sr => crush(sr, gen(sr, 1.7, (t, st) => {
+        const k = Math.min(1, t / 1.35), ks = k * k * (3 - 2 * k), f = 320 + 2300 * ks;
+        st.p = (st.p || 0) + f / sr; st.q = (st.q || 0) + 55 / sr;
+        const x = rnd(); st.y = (st.y || 0) + lpA(sr, 180 + 1600 * ks) * (x - (st.y || 0)); st.z = (st.z || 0) + lpA(sr, 90) * (x - (st.z || 0));
+        const whine = (Math.sin(TAU * st.p) * 0.6 + Math.sin(TAU * st.p * 2.03) * 0.25) * (0.15 + 0.35 * ks);
+        const roar = (st.y - st.z) * (0.5 + 1.6 * ks), rumble = Math.sin(TAU * st.q) * 0.18 * ks;
+        return (whine * 0.35 + roar + rumble) * Math.min(1, t * 6) * (t > 1.45 ? Math.max(0, 1 - (t - 1.45) * 4) : 1);
+      })),
+      despegue: sr => crush(sr, gen(sr, 2.4, (t, st) => {
+        // empuje de despegue: rugido ancho, zumbido "buzzsaw" de las puntas del fan y silbido agudo
+        st.p = (st.p || 0) + (118 - 8 * t) / sr; st.w = (st.w || 0) + 2650 / sr;
+        const x = rnd(); st.y = (st.y || 0) + lpA(sr, 2200) * (x - (st.y || 0)); st.z = (st.z || 0) + lpA(sr, 160) * (x - (st.z || 0)); st.r = (st.r || 0) + lpA(sr, 70) * (x - (st.r || 0));
+        const buzz = saw(st.p) * 0.22 + saw(st.p * 2) * 0.1 + saw(st.p * 3.01) * 0.06;
+        const env = Math.min(1, t / 0.35) * (t > 1.5 ? Math.exp(-(t - 1.5) * 2.4) : 1);
+        return ((st.y - st.z) * 1.4 + st.r * 2.2 + buzz + Math.sin(TAU * st.w) * 0.05) * env;
+      })),
       stall: sr => gen(sr, 0.7, (t, st) => { st.p = (st.p || 0) + (110 - 60 * t) / sr; const gate = Math.sin(t * TAU * 11) > -0.2 && ((t * 11) | 0) % 3 !== 2 ? 1 : 0.1;
         st.y = (st.y || 0) + lpA(sr, 700) * ((saw(st.p) * 0.7 + rnd() * 0.3) - (st.y || 0)); return st.y * 0.55 * gate * Math.exp(-t * 2); }),
       touchdown: sr => gen(sr, 0.35, (t, st) => { let v = 0; for (const t0 of [0, 0.09]){ const u = t - t0; if (u >= 0){ const x = rnd(); st['y' + t0] = (st['y' + t0] || 0) + lpA(sr, 3000) * (x - (st['y' + t0] || 0)); v += (x - st['y' + t0]) * 0.5 * Math.exp(-u * 45); } }
@@ -533,6 +549,7 @@ class Sigmet extends Phaser.Scene {
     }));
     this.rwG = this.add.graphics().setDepth(7.5); L.add(this.rwG);
     this.rwGlow = this.add.graphics().setDepth(7.6).setBlendMode(Phaser.BlendModes.ADD); L.add(this.rwGlow);
+    this.beamHit = img('glow', 0, 0, 15.6).setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff4dc).setAlpha(0);
     this.beam = img('glow', 0, 0, 15.5).setBlendMode(Phaser.BlendModes.ADD).setOrigin(0.06, 0.5).setDisplaySize(70, 16).setTint(0xfff2d0).setAlpha(0);
     this.shadow = img('glow', 0, gy + 2, 8).setTint(0x000018).setAlpha(0.3);
     this.bolts = this.add.graphics().setDepth(12).setBlendMode(Phaser.BlendModes.ADD); L.add(this.bolts);
@@ -1730,9 +1747,26 @@ class Sigmet extends Phaser.Scene {
     const [sx, sy] = at(-13.5, -5.4); this.strobe.setPosition(sx, sy).setAlpha(P.alive && (t * 1.1) % 1 < 0.06 ? 1 : 0);
     // luz roja de navegación en la punta del ala cercana (izquierda)
     const [nx, ny] = at(-6.4, 2.9); this.navLight.setPosition(nx, ny).setAlpha(P.alive ? 0.55 + 0.35 * Math.sin(t * 9) : 0);
-    const lightsOn = P.alive && inLeg, dk = this.dark;
-    const [bx, by2] = at(14, 1.2); this.beam.setPosition(bx, by2).setRotation(P.ang).setAlpha(lightsOn ? 0.15 + 0.5 * dk : 0);
-    const [lx, ly] = at(34, 3); this.noseLight.setPosition(lx, ly).setIntensity(lightsOn ? 0.3 + 1.6 * dk : 0);
+    // faro de aterrizaje: apagado con cielo CAVOK; con mal tiempo se enciende y, si da contra una nube, la ilumina con un reflejo
+    const lightsOn = P.alive && inLeg, beamOn = lightsOn && this.cfg && this.cfg.weather !== 'cavok', dk = this.dark;
+    const [bx, by2] = at(14, 1.2); this.beam.setPosition(bx, by2).setRotation(P.ang).setAlpha(beamOn ? 0.15 + 0.5 * dk : 0);
+    const [lx, ly] = at(34, 3); this.noseLight.setPosition(lx, ly).setIntensity(beamOn ? 0.3 + 1.6 * dk : 0);
+    let hit = null;
+    if (beamOn){
+      const dx = Math.cos(P.ang), dy = Math.sin(P.ang);
+      for (let d = 6; d <= 72 && !hit; d += 3){
+        const rx0 = bx + dx * d, ry0 = by2 + dy * d;
+        for (const col of this.columns){ for (const c of col.cl){
+          const cx = col.x + c.dx, a = (rx0 - cx) / c.rx, b = (ry0 - c.y) / c.ry;
+          if (a * a + b * b < 1){ hit = {x: rx0, y: ry0, d, c}; break; }
+        } if (hit) break; }
+      }
+    }
+    if (hit){
+      const k = 1 - hit.d / 80, s2 = hit.c.ry * (1.1 + 0.4 * k);
+      this.beamHit.setPosition(hit.x, hit.y).setDisplaySize(s2 * 1.5, s2).setAlpha((0.35 + 0.45 * dk) * k * (0.9 + 0.1 * Math.sin(t * 30)));
+      this.noseLight.setPosition(hit.x - 4, hit.y).setIntensity(0.8 + 2.4 * dk * k).setRadius(hit.c.rx * 2.2);
+    } else { this.beamHit.setAlpha(0); this.noseLight.setRadius(75); }
     this.selfLight.setPosition(px - 2, P.y - 9).setIntensity(lightsOn ? 1.5 * dk : 0);
     const gg = this.gearG; gg.clear();
     const gk = (st === 'title' || st === 'map') ? 0 : (this.gear || 0);
