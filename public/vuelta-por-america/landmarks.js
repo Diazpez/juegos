@@ -191,6 +191,42 @@ function billboard(U, logoImg){
   return {col: c, lit, wU: w, hU: h};
 }
 
+// cartel de ruta con una frase (ancho variable: si la frase es larga, el cartel también — es parte del chiste)
+function textBoard(U, text, logoImg, font){
+  const FS = 6.5, P0 = 5, PH = 19, h = 36;
+  const m = canvas(8, 8).getContext('2d'); m.font = FS + 'px ' + font;
+  const tw = Math.ceil(m.measureText(text).width);
+  let lw = 0, lh = 0; if (logoImg){ const r = Math.min(34 / logoImg.width, 8 / logoImg.height); lw = logoImg.width * r; lh = logoImg.height * r; }
+  const w = Math.ceil(6 + tw + (lw ? 7 + lw + 5 : 6));
+  const c = canvas(w * U, h * U), x = c.getContext('2d'); x.scale(U, U);
+  const lit = canvas(w * U, h * U), l = lit.getContext('2d'); l.scale(U, U);
+  // patas: una cada ~26 unidades (los carteles largos tienen muchas)
+  const nLegs = Math.max(2, Math.round(w / 26) + 1), legX = i => 4 + (w - 9.8) * i / (nLegs - 1);
+  for (let i = 0; i < nLegs; i++){ const px = legX(i); rect(x, px, P0 + PH, 1.8, h - P0 - PH, side(x, px, px + 1.8, '#8a8e96', '#4a4e56')); }
+  rect(x, 3, P0 + PH + 2.4, w - 6, 0.7, '#5a5e66');
+  x.fillStyle = '#1a1e28'; x.beginPath(); x.roundRect(0, P0, w, PH + 0.8, 0.9); x.fill();
+  const panel = (ctx) => {
+    ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.roundRect(0.8, P0 + 0.8, w - 1.6, PH - 0.8, 0.5); ctx.fill();
+    ctx.fillStyle = '#1f62d6'; ctx.fillRect(0.8, P0 + PH - 2.2, w - 1.6, 1.4);
+    ctx.fillStyle = '#14182a'; ctx.font = FS + 'px ' + font; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillText(text, 6, P0 + PH / 2 - 0.4);
+    if (logoImg){ const lx = 6 + tw + 7; ctx.fillStyle = '#c8ccd6'; ctx.fillRect(lx - 3.6, P0 + 4, 0.5, PH - 8); ctx.drawImage(logoImg, lx, P0 + (PH - lh) / 2 - 0.6, lw, lh); }
+  };
+  panel(x);
+  const refl = []; for (let rx = 5; rx < w - 6; rx += 16) refl.push(rx);
+  for (const lx of refl){
+    x.strokeStyle = '#4a4e56'; x.lineWidth = 0.4; x.beginPath(); x.moveTo(lx, P0); x.lineTo(lx, P0 - 2.6); x.lineTo(lx + 1.6, P0 - 3.4); x.stroke();
+    x.fillStyle = '#2a2e36'; x.beginPath(); x.ellipse(lx + 2, P0 - 3.2, 1.3, 0.7, -0.4, 0, TAU); x.fill();
+  }
+  panel(l);
+  l.globalCompositeOperation = 'source-atop';
+  const g = l.createLinearGradient(0, P0, 0, P0 + PH); g.addColorStop(0, 'rgba(255,240,200,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0.25)');
+  l.fillStyle = g; l.fillRect(0, P0, w, PH);
+  l.globalCompositeOperation = 'source-over';
+  for (const lx of refl){ l.fillStyle = '#fff6d8'; l.beginPath(); l.ellipse(lx + 2, P0 - 3.2, 1.1, 0.55, -0.4, 0, TAU); l.fill(); }
+  return {col: c, lit, wU: w, hU: h};
+}
+
 // avión visto desde arriba (para el mapa)
 function planeTop(px){
   const c = canvas(px, px), x = c.getContext('2d'), s = px / 20; x.scale(s, s); x.translate(10, 10);
@@ -236,7 +272,7 @@ function mapTexture(bw, bh, scale){
   return {col: c, proj: pr};
 }
 
-global.TormentaMarks = {landmark, billboard, planeTop, mapTexture, mapProjection, KINDS: Object.keys(MARKS)};
+global.TormentaMarks = {landmark, billboard, textBoard, planeTop, mapTexture, mapProjection, KINDS: Object.keys(MARKS)};
 })(window);
 
 /* ---------- aeropuerto: torre de control + terminal (con capa de luces nocturnas) ---------- */

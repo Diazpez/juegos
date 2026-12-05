@@ -185,6 +185,45 @@ const NOTAS_EN = {
   hard: 'https://www.aviacionline.com/hard-landing-by-united-airlines-boeing-767-ntsb-points-to-pilot-error',
   ditch: 'https://www.aviacionline.com/miracle-on-the-hudson-a320-finds-new-home-at-sullenberger-aviation-museum',
 };
+// carteles con frases (a la vera del camino). Las frases de una misma lista salen en el mismo tramo, una detrás de otra.
+const CARTELES = {
+  es: [
+    ['También conocidos como "Aviación Online".', 'A esta altura, decinos como quieras.'],
+    ['¿Se dice avioneta o avión de pequeño porte?', 'Es mejor la segunda, pero tampoco es para andar peleándose.'],
+    ['Tal vez sea un buen espacio para tu marca.', 'Evidencia: vos, de movida, estás leyendo.', 'Contactanos.'],
+    ['El medio de noticias de aviación en español más leído del mundo.', 'Y el primero que te arma un jueguito.', 'Tenelo en cuenta.'],
+    ['Este cartel no figura en la carta de aproximación.', 'Tampoco en los NOTAM.', 'Mirá para adelante.'],
+    ['Si llegás a leer esto, estás volando muy bajo.', 'Subí.'],
+    ['Los pasajeros aplauden cuando aterrizás.', 'Nosotros, cuando publicamos.'],
+    ['Spotter: sacale una foto a este cartel.', 'Y mandánosla.'],
+    ['Noticias de aviación sin turbulencia.', 'Bueno, casi.']
+  ],
+  en: [
+    ['Maybe this is a good spot for your brand.', "Proof: you're already reading it.", 'Contact us.'],
+    ['The most-read Spanish-language aviation news site in the world.', 'And the first one to make you a little game.', 'Keep that in mind.'],
+    ['Is it "Aviacionline" or "Aviation Online"?', 'At this point, call us whatever you like.'],
+    ['Plane or aeroplane?', "Aircraft. Let's not fight about it."],
+    ['Yes, we write in Spanish.', 'Aviation is the universal language.'],
+    ['This sign is not on the approach chart.', 'Not in the NOTAMs either.', 'Eyes forward.'],
+    ["If you can read this, you're flying too low.", 'Climb.'],
+    ['Passengers clap when you land.', 'We clap when we publish.'],
+    ['Spotters: take a picture of this sign.', 'Then send it to us.'],
+    ['Aviation news with no turbulence.', 'Well, almost.']
+  ],
+  pt: [
+    ['Talvez seja um bom espaço para a sua marca.', 'Prova: você já está lendo.', 'Fale com a gente.'],
+    ['O site de notícias de aviação em espanhol mais lido do mundo.', 'E o primeiro que fez um joguinho pra você.', 'Pensa nisso.'],
+    ['Também conhecidos como "Aviação Online".', 'A esta altura, chama a gente como quiser.'],
+    ['Teco-teco ou avião de pequeno porte?', 'Os dois servem. Não vamos brigar por isso.'],
+    ['Sim, escrevemos em espanhol.', 'Aviação é a língua universal.'],
+    ['Esta placa não aparece na carta de aproximação.', 'Nem no NOTAM.', 'Olhe para frente.'],
+    ['Se você consegue ler isto, está voando baixo demais.', 'Suba.'],
+    ['Os passageiros aplaudem no pouso.', 'Nós, quando publicamos.'],
+    ['Spotter: tire uma foto desta placa.', 'E manda pra gente.'],
+    ['Notícias de aviação sem turbulência.', 'Bom, quase.']
+  ]
+};
+const CARTEL_KEY = 'aviacionline_vpa_carteles';
 const notaUrl = k => (window.VPA_NOTAS && window.VPA_NOTAS[k]) || (LANG === 'en' && NOTAS_EN[k]) || NOTAS[k] || '';
 // tema para aprender en el mapa antes de cada tramo
 const learnTopic = (cfg, fromCode, toCode) => {
@@ -570,6 +609,11 @@ class Sigmet extends Phaser.Scene {
       this.boardsN.push(img('billboardLit', -999, gy + 1.5, 6.51).setOrigin(0.5, 1).setDisplaySize(...this.bbSize).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0));
       this.boardsG.push(img('glow', -999, 0, 6.52).setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff0c8).setAlpha(0));
     }
+    // cartel con frase (uno por vez; ancho variable)
+    this.tbImg = img('billboard', -9999, gy + 1.5, 6.5).setOrigin(0.5, 1).setLighting(true);
+    this.tbLit = img('billboard', -9999, gy + 1.5, 6.51).setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    this.tbGlow = img('glow', -9999, 0, 6.52).setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff0c8).setAlpha(0);
+    this.tbPlan = null;
     this.airports = [0, 1].map(() => ({
       b: img('airport', -999, gy + 0.5, 6.6).setOrigin(0, 1).setDisplaySize(...this.apSize).setLighting(true),
       l: img('airportL', -999, gy + 0.5, 6.7).setOrigin(0, 1).setDisplaySize(...this.apSize).setBlendMode(Phaser.BlendModes.ADD),
@@ -1326,6 +1370,7 @@ class Sigmet extends Phaser.Scene {
     this.cruise = lerp(58, 125, this.d0);
     this.legDist = cols * lerp(150, 92, this.d0) + this.W + 900;
     this.dist = 0; this.nextBoard = rand(520, 700);
+    this.planBoards(cfg);
     this.lastGaps = [[0, this.H]]; this.nextCol = 0; this.planeT = 2.5; this.speed = 0;
     this.hh = HOTHIGH[CITY(leg).code] || null; this.perf = this.hh ? this.hh.perf : 1;
     this.rwA = {s: -70, len: Math.round(330 / Math.sqrt(this.perf))}; this.rwB = {s: this.legDist - 270, len: 320};
@@ -1366,6 +1411,27 @@ class Sigmet extends Phaser.Scene {
     if (this.titleCloud){ this.titleCloud.img.destroy(); this.titleCloud = null; }
     for (const l of this.boltLights){ l.setIntensity(0); l.life = 0; l.ref = null; }
     for (const b of this.boards) b.x = -999;
+    if (this.tbImg){ this.tbImg.x = -9999; this.tbPlan = null; }
+  }
+  // elige la tanda de carteles del tramo, dibuja sus texturas y, si hace falta, alarga el tramo para que entren todos
+  planBoards(cfg){
+    this.tbPlan = null;
+    if (cfg.special === 'pacific') return;
+    const list = CARTELES[LANG] || CARTELES.es;
+    let i = 0; try { i = (parseInt(localStorage.getItem(CARTEL_KEY), 10) || 0) % list.length; localStorage.setItem(CARTEL_KEY, String((i + 1) % list.length)); } catch (e) { i = Math.floor(Math.random() * list.length); }
+    const seq = list[i], Tx = this.textures, U = this.U;
+    const logo = Tx.exists('logoLight') ? Tx.get('logoLight').getSourceImage() : null;
+    const sizes = seq.map((txt, k) => {
+      const b = LM.textBoard(U, plain(txt), logo, FONT);
+      for (const [key, cv] of [['tb' + k, b.col], ['tbL' + k, b.lit]]){ if (Tx.exists(key)) Tx.remove(key); Tx.addCanvas(key, cv); }
+      return [b.wU, b.hU];
+    });
+    const start = 560, sp = 0.95, gap = 8 * this.cruise;
+    let need = start;
+    sizes.forEach((sz, k) => { if (k < sizes.length - 1) need += (this.W + 50 + sz[0]) / sp + gap; });
+    const lastSpawn = this.legDist - 270 - this.W - 100;
+    if (need > lastSpawn) this.legDist += Math.ceil(need - lastSpawn + 60);
+    this.tbPlan = {seq, sizes, k: 0, on: false, wait: 0, start, idx: i};
   }
   spawnTitleCloud(){ const s = this.stormTex[7], c = this.makeCloud(s, this.gy * 0.56); this.titleCloud = c; c.x = this.W * 0.74; }
   makeCloud(s, y){
@@ -1738,7 +1804,17 @@ class Sigmet extends Phaser.Scene {
       }
     }
     this.planes = this.planes.filter(p => { if (p.x > -40 && p.x < this.W + 40) return true; p.img.destroy(); return false; });
-    if (this.dist < this.rwB.s - this.W - 100 && (this.nextBoard -= this.speed * dt) <= 0){
+    const tb = this.tbPlan, early = this.dist < this.rwB.s - this.W - 100;
+    if (tb && !tb.on && tb.k < tb.seq.length){
+      if (tb.wait > 0) tb.wait -= dt;
+      else if (early && this.dist >= tb.start && this.boards.every(b => b.x < this.W - 10)){
+        const [w, h] = tb.sizes[tb.k];
+        this.tbImg.setTexture('tb' + tb.k).setDisplaySize(w, h).x = this.W + 40 + w / 2;
+        this.tbLit.setTexture('tbL' + tb.k).setDisplaySize(w, h);
+        tb.on = true; this.nextBoard = Math.max(this.nextBoard, 200);
+      }
+    }
+    if (early && !(tb && tb.on) && (this.nextBoard -= this.speed * dt) <= 0){
       const b = this.boards.find(b => b.x < -40); if (b) b.x = this.W + 40;
       this.nextBoard = rand(380, 620);
     }
@@ -1770,6 +1846,12 @@ class Sigmet extends Phaser.Scene {
       const sh = this.ships[i]; sh.setVisible(pac).setPosition(b.x + 6, gy + 6 + Math.sin(t * 1.5 + i) * 0.4);
       this.shipLights[i].setVisible(pac).setPosition(b.x + 6 + 33, gy - 5.5).setAlpha(0.6 + 0.4 * Math.sin(t * 3 + i));
     });
+    { const tb = this.tbPlan, ti = this.tbImg, w = ti.displayWidth;
+      if (ti.x > -w / 2 - 20) ti.x -= moving * 0.95 * dt;
+      if (tb && tb.on && ti.x < -w / 2 - 10){ tb.on = false; tb.k++; tb.wait = rand(5, 8); ti.x = -9999; }
+      const a = clamp(this.dark * 1.3 - 0.15, 0, 1), vis = !!tb && ti.x > -w / 2 - 10;
+      ti.setVisible(vis); this.tbLit.setVisible(vis).setPosition(ti.x, ti.y).setAlpha(a);
+      this.tbGlow.setVisible(vis).setPosition(ti.x, ti.y - ti.displayHeight + 10).setDisplaySize(w * 1.2, 26).setAlpha(a * 0.35); }
     this.drawAirfield(inLeg, t);
 
     const px = st === 'title' || st === 'map' ? W * 0.3 : P.x;
