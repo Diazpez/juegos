@@ -1593,7 +1593,8 @@ class Sigmet extends Phaser.Scene {
     }
     const br = Math.random() < 0.6 ? [pts[2], [pts[2][0] + rand(-6, 6), pts[2][1] + rand(-6, 6)], [pts[2][0] + rand(-9, 9), pts[2][1] + rand(-9, 9)]] : null;
     c.bolts.push({p: pts, br, life: rand(0.07, 0.16)});
-    if (Math.abs(c.x - this.P.x) < this.W * 0.6){ sfx('zap', 0.5); if (Math.random() < 0.45) this.time.delayedCall(rand(90, 320), () => this.state === 'play' && sfx('thunderNear', 0.9, rand(0.85, 1.1))); }
+    // en la portada la nube de tormenta solo se ve: ahí suena únicamente la música
+    if (this.state === 'play' && Math.abs(c.x - this.P.x) < this.W * 0.6){ sfx('zap', 0.5); if (Math.random() < 0.45) this.time.delayedCall(rand(90, 320), () => this.state === 'play' && sfx('thunderNear', 0.9, rand(0.85, 1.1))); }
     if (Math.random() < 0.55){
       const l = this.boltLights.find(l => l.life <= 0) || this.boltLights[(Math.random() * this.boltLights.length) | 0];
       l.ref = c; l.ox = pts[1][0] * 0.6; l.oy = pts[1][1] * 0.6; l.life = l.max = rand(0.08, 0.18);
