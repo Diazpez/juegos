@@ -495,8 +495,12 @@ const SFX = (() => {
         return v + Math.sin(TAU * 70 * t) * 0.35 * Math.exp(-t * 14); }),
       crash: sr => gen(sr, 1.4, (t, st) => { st.y = (st.y || 0) + lpA(sr, 200 + 2800 * Math.exp(-t * 3)) * (rnd() - (st.y || 0)); st.p = (st.p || 0) + (60 * Math.exp(-t * 1.5)) / sr;
         return st.y * 1.2 * Math.exp(-t * 2.4) + Math.sin(TAU * st.p) * 0.5 * Math.exp(-t * 5); }),
-      bolt: sr => gen(sr, 1.6, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 180) * (x - (st.y || 0)); st.h = (st.h || 0) + lpA(sr, 4000) * (x - (st.h || 0));
-        const crack = t < 0.09 ? st.h * 0.9 * (1 - t / 0.09) : 0; return crack + st.y * 3.2 * Math.min(1, t * 8) * Math.exp(-t * 1.6) * (0.7 + 0.3 * Math.sin(t * 23)); }),
+      // rayo que golpea al avión: descarga con chisporroteo, chasquido fuerte y el trueno encima
+      bolt: sr => gen(sr, 2.2, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 600) * (x - (st.y || 0)); st.z = (st.z || 0) + lpA(sr, 80) * (x - (st.z || 0)); st.h = (st.h || 0) + lpA(sr, 5000) * (x - (st.h || 0));
+        if (Math.random() < (t < 0.4 ? 0.01 : 0)) st.k = 1; st.k = (st.k || 0) * 0.94;
+        const crack = t < 0.12 ? (st.h - st.y) * 1.3 * (1 - t / 0.12) : 0, sizzle = (st.h - st.y) * 0.35 * Math.exp(-t * 5) + st.k * (x > 0 ? 0.8 : -0.8) * Math.exp(-t * 4);
+        st.p = (st.p || 0) + (65 + 180 * Math.exp(-t * 9)) / sr;
+        return crack + sizzle + ((st.y - st.z) * 2.2 + st.z * 1.5) * Math.min(1, t * 10) * Math.exp(-t * 1.5) * (0.7 + 0.3 * Math.sin(t * 19)) + Math.sin(TAU * st.p) * 0.4 * Math.exp(-t * 6); }),
       // truenos: el retumbo vive en la banda media (80-600 Hz) para que se oiga también en el parlante del celular;
       // "thunder" es el lejano (solo retumbo) y "thunderNear" el cercano (chasquido seco y después el retumbo)
       thunder: sr => gen(sr, 3.2, (t, st) => {
@@ -513,7 +517,11 @@ const SFX = (() => {
         return crack + ((st.b - st.c) * 2.2 * st.e + st.c * 1.8) * Math.min(1, t * 9) * Math.exp(-t * 1.25);
       }),
       cabin: sr => gen(sr, 0.6, (t, st) => { st.p = (st.p || 0) + 740 / sr; const on = ((t / 0.1) | 0) % 2 === 0 ? 1 : 0; return sq(st.p) * 0.22 * on * Math.min(1, (0.6 - t) * 20); }),
-      zap: sr => gen(sr, 0.2, (t, st) => { if (!st.c || t > st.c){ st.c = t + 0.006; st.f = 200 + Math.random() * 900; } st.p = (st.p || 0) + st.f / sr; return sq(st.p) * rnd() * 0.25 * Math.exp(-t * 16); }),
+      // rayo en una nube: chisporroteo eléctrico (chasquidos sueltos) con un siseo que se apaga y un golpe seco al final
+      zap: sr => gen(sr, 0.32, (t, st) => { const x = rnd(); st.h = (st.h || 0) + lpA(sr, 5000) * (x - (st.h || 0)); st.l = (st.l || 0) + lpA(sr, 900) * (x - (st.l || 0));
+        if (Math.random() < (t < 0.12 ? 0.012 : 0.003)) st.k = 1; st.k = (st.k || 0) * 0.93;
+        const sizzle = (st.h - st.l) * 0.5 * Math.exp(-t * 11), click = st.k * (x > 0 ? 1 : -1) * 0.9 * Math.exp(-t * 6);
+        st.p = (st.p || 0) + (420 - 900 * t) / sr; return sizzle + click + Math.sin(TAU * st.p) * 0.25 * Math.exp(-t * 28); }),
       stamp: sr => gen(sr, 0.3, (t, st) => { st.y = (st.y || 0) + lpA(sr, 1200) * (rnd() - (st.y || 0)); st.p = (st.p || 0) + (95 - 140 * t) / sr; return Math.sin(TAU * st.p) * 0.7 * Math.exp(-t * 16) + st.y * 0.8 * Math.exp(-t * 40); }),
       scribble: sr => gen(sr, 0.09, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 2500) * (x - (st.y || 0)); return (x - st.y) * 0.16 * (0.5 + 0.5 * Math.sin(t * TAU * 55)) * Math.sin(Math.PI * t / 0.09); }),
     };
@@ -1582,7 +1590,7 @@ class Sigmet extends Phaser.Scene {
     }
     const br = Math.random() < 0.6 ? [pts[2], [pts[2][0] + rand(-6, 6), pts[2][1] + rand(-6, 6)], [pts[2][0] + rand(-9, 9), pts[2][1] + rand(-9, 9)]] : null;
     c.bolts.push({p: pts, br, life: rand(0.07, 0.16)});
-    if (Math.abs(c.x - this.P.x) < this.W * 0.6){ sfx('zap', 0.35); if (Math.random() < 0.45) this.time.delayedCall(rand(90, 320), () => this.state === 'play' && sfx('thunderNear', 0.9, rand(0.85, 1.1))); }
+    if (Math.abs(c.x - this.P.x) < this.W * 0.6){ sfx('zap', 0.5); if (Math.random() < 0.45) this.time.delayedCall(rand(90, 320), () => this.state === 'play' && sfx('thunderNear', 0.9, rand(0.85, 1.1))); }
     if (Math.random() < 0.55){
       const l = this.boltLights.find(l => l.life <= 0) || this.boltLights[(Math.random() * this.boltLights.length) | 0];
       l.ref = c; l.ox = pts[1][0] * 0.6; l.oy = pts[1][1] * 0.6; l.life = l.max = rand(0.08, 0.18);
