@@ -24,7 +24,7 @@ const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], 
 const STR = {
   es: {tag: 'DE BUENOS AIRES A ISLA DE PASCUA', start: 'TOCÁ PARA DESPEGAR', resume: 'TOCÁ PARA SEGUIR VIAJE', controls: 'Mantené presionado para subir · Soltá para bajar',
     next: 'Próximo destino: {c}', best: 'RÉCORD {n} H', newtrip: 'Empezar de nuevo desde Buenos Aires', hold: 'Mantené presionado para subir',
-    pause: 'PAUSA', tapresume: 'Tocá para seguir', welcome: 'BIENVENIDO A', points: 'HORAS DE VUELO: {n}', record: '¡NUEVO RÉCORD!',
+    pause: 'PAUSA', tapresume: 'Tocá para seguir', quit: 'VOLVER AL MENÚ PRINCIPAL', quitAsk: '¿VOLVER AL MENÚ PRINCIPAL?', quitSub: 'Se pierde el avance de este tramo', yes: 'SÍ', no: 'NO', welcome: 'BIENVENIDO A', points: 'HORAS DE VUELO: {n}', record: '¡NUEVO RÉCORD!',
     retry: 'TOCÁ PARA REINTENTAR EL TRAMO', lives: 'EXPEDIENTES: {n}/3', gameover: 'LICENCIA SUSPENDIDA', file: 'EXPEDIENTE N° {n}', hrs: 'HORAS DE VUELO', tomenu: 'TOCÁ PARA VOLVER AL MENÚ', lifeup: '-1 EXPEDIENTE',
     divert: 'DESVÍO A {c}', goback: 'REGRESO A {c}', emer_ok: 'EMERGENCIA RESUELTA +100', div_land: 'ATERRIZAJE EN',
     d_hypoxia: '¡HIPOXIA!', depress: '¡DESPRESURIZACIÓN!', depress_sub: 'BAJÁ DE 10.000 FT', ft10: '10.000 FT', n_depress: '¡DESPRESURIZACIÓN!', b_depress: 'VOLÁ POR DEBAJO DE 10.000 FT', o2: 'O2',
@@ -46,7 +46,7 @@ const STR = {
     won: '¡RUTA COMPLETA!', god: 'MODO SULLY', music: 'SONIDO', godon: 'MODO SULLY ON', godoff: 'MODO SULLY OFF', ra_ok: 'RA OK +10'},
   en: {tag: 'FROM BUENOS AIRES TO EASTER ISLAND', start: 'TAP TO TAKE OFF', resume: 'TAP TO CONTINUE YOUR TRIP', controls: 'Hold to climb · Release to descend',
     next: 'Next destination: {c}', best: 'BEST {n} H', newtrip: 'Start over from Buenos Aires', hold: 'Hold to climb',
-    pause: 'PAUSE', tapresume: 'Tap to resume', welcome: 'WELCOME TO', points: 'FLIGHT HOURS: {n}', record: 'NEW RECORD!',
+    pause: 'PAUSE', tapresume: 'Tap to resume', quit: 'BACK TO MAIN MENU', quitAsk: 'BACK TO THE MAIN MENU?', quitSub: 'Progress on this leg will be lost', yes: 'YES', no: 'NO', welcome: 'WELCOME TO', points: 'FLIGHT HOURS: {n}', record: 'NEW RECORD!',
     retry: 'TAP TO RETRY THE LEG', lives: 'INCIDENT FILES: {n}/3', gameover: 'LICENSE SUSPENDED', file: 'INCIDENT FILE #{n}', hrs: 'FLIGHT HOURS', tomenu: 'TAP TO RETURN TO MENU', lifeup: '-1 INCIDENT FILE',
     divert: 'DIVERTING TO {c}', goback: 'RETURNING TO {c}', emer_ok: 'EMERGENCY HANDLED +100', div_land: 'LANDED IN',
     d_hypoxia: 'HYPOXIA!', depress: 'DEPRESSURIZATION!', depress_sub: 'DESCEND BELOW 10,000 FT', ft10: '10,000 FT', n_depress: 'DEPRESSURIZATION!', b_depress: 'STAY BELOW 10,000 FT', o2: 'O2',
@@ -68,7 +68,7 @@ const STR = {
     won: 'ROUTE COMPLETE!', god: 'SULLY MODE', music: 'SOUND', godon: 'SULLY MODE ON', godoff: 'SULLY MODE OFF', ra_ok: 'RA OK +10'},
   pt: {tag: 'DE BUENOS AIRES À ILHA DE PÁSCOA', start: 'TOQUE PARA DECOLAR', resume: 'TOQUE PARA CONTINUAR A VIAGEM', controls: 'Segure para subir · Solte para descer',
     next: 'Próximo destino: {c}', best: 'RECORDE {n} H', newtrip: 'Recomeçar de Buenos Aires', hold: 'Segure para subir',
-    pause: 'PAUSA', tapresume: 'Toque para continuar', welcome: 'BEM-VINDO A', points: 'HORAS DE VOO: {n}', record: 'NOVO RECORDE!',
+    pause: 'PAUSA', tapresume: 'Toque para continuar', quit: 'VOLTAR AO MENU PRINCIPAL', quitAsk: 'VOLTAR AO MENU PRINCIPAL?', quitSub: 'O progresso deste trecho será perdido', yes: 'SIM', no: 'NÃO', welcome: 'BEM-VINDO A', points: 'HORAS DE VOO: {n}', record: 'NOVO RECORDE!',
     retry: 'TOQUE PARA TENTAR DE NOVO', lives: 'PROCESSOS: {n}/3', gameover: 'LICENÇA SUSPENSA', file: 'PROCESSO N° {n}', hrs: 'HORAS DE VOO', tomenu: 'TOQUE PARA VOLTAR AO MENU', lifeup: '-1 PROCESSO',
     divert: 'DESVIO PARA {c}', goback: 'RETORNO A {c}', emer_ok: 'EMERGENCIA RESOLVIDA +100', div_land: 'POUSO EM',
     d_hypoxia: 'HIPÓXIA!', depress: 'DESPRESSURIZAÇÃO!', depress_sub: 'DESÇA ABAIXO DE 10.000 FT', ft10: '10.000 FT', n_depress: 'DESPRESSURIZAÇÃO!', b_depress: 'VOE ABAIXO DE 10.000 FT', o2: 'O2',
@@ -809,6 +809,9 @@ class Sigmet extends Phaser.Scene {
     this.tCta = txt(22, GOLD); this.tSub = txt(12, WHITE, 0.22);
     this.tTip = txt(8.5, STEEL, 0.25); this.tTipMore = txt(9, GOLD, 0.25); this.tMid = txt(40, RED); this.tPts = txt(24, WHITE); this.tRec = txt(14, GOLD); this.tInfo = txt(14, WHITE, 0.22); this.tLives = txt(16, GOLD, 0.18);
     this.tNew = txt(13, WHITE, 0.22);
+    // pausa: volver al menú principal (con confirmación)
+    this.quitG = this.add.graphics(); L.add(this.quitG);
+    this.tQuit = txt(14, GOLD, 0.2); this.tAsk = txt(20, WHITE, 0.18); this.tAskSub = txt(12, WHITE, 0.22); this.tYes = txt(20, GREEN, 0.18); this.tNo = txt(20, RED, 0.18);
     this.tArrive = txt(15, WHITE, 0.2); this.tPay = txt(14, GREEN, 0.2); this.tCashHud = txt(11, GREEN, 0.25); this.tArriveCity = txt(38, GOLD);
     this.tVS = txt(12, WHITE, 0.25); this.tLand = txt(24, GOLD, 0.14); this.tLandPts = txt(16, WHITE, 0.2);
     this.tRA = txt(30, RED, 0.12); this.tLevelName = txt(16, GOLD, 0.18);
@@ -1290,7 +1293,16 @@ class Sigmet extends Phaser.Scene {
     if (p && this.tipBox && (st === 'over' || st === 'gameover')){ const B = this.tipBox; if (p.x > B.x && p.x < B.x + B.w && p.y > B.y && p.y < B.y + B.h){ sfx('tap'); track('vpa_learn_click', {topic: B.topic, link_url: B.url, level: this.trip.leg + 1}); try { window.open(B.url, '_blank', 'noopener'); } catch (e) {} return; } }
     if (st === 'over'){ if (this.overT > 0.7) this.startLeg(); return; }
     if (st === 'gameover' || st === 'won'){ if (this.overT > 0.9) this.goTitle(); return; }
-    if (st === 'pause') this.state = 'play';
+    if (st === 'pause'){
+      const inB = B => p && B && p.x > B.x && p.x < B.x + B.w && p.y > B.y && p.y < B.y + B.h;
+      if (this.quitAsk){
+        if (inB(this.bYes)){ sfx('tap'); this.quitAsk = false; track('vpa_quit_to_menu', {level: this.trip.leg + 1}); this.goTitle(); }
+        else if (inB(this.bNo)){ sfx('tap'); this.quitAsk = false; }
+        return;
+      }
+      if (inB(this.bQuit)){ sfx('tap'); this.quitAsk = true; return; }
+      this.state = 'play';
+    }
     else if (st === 'arrive') return;
     this.hold = true;
   }
@@ -1341,7 +1353,7 @@ class Sigmet extends Phaser.Scene {
     this.bVolDone = {x: b.x - pad, y: b.y - pad * 0.7, w: b.width + pad * 2, h: b.height + pad * 1.4};
     g.lineStyle(2 * s, 0xffffff, 0.6 + 0.4 * Math.sin(t * 4)); g.strokeRoundedRect(this.bVolDone.x, this.bVolDone.y, this.bVolDone.w, this.bVolDone.h, 8 * s);
   }
-  pause(){ if (this.state === 'play'){ this.state = 'pause'; this.hold = false; this.trail.emitting = false; } }
+  pause(){ if (this.state === 'play'){ this.state = 'pause'; this.quitAsk = false; this.hold = false; this.trail.emitting = false; } }
   saveTrip(){ try { localStorage.setItem(SAVE, JSON.stringify(this.trip)); } catch (e) {} }
 
   goTitle(){
@@ -2068,7 +2080,7 @@ class Sigmet extends Phaser.Scene {
       else if (this.approach) sub = (this.trip.buys || {}).autoland || this.autoPilot ? T('i_autoland') : T('land');
       else if (this.dist < 700 && leg === 0 && blink(2)) sub = T('hold');
     } else if (st === 'pause'){
-      dim = 0.55; mid = T('pause'); midCols = WHITE; cta = T('tapresume');
+      dim = this.quitAsk ? 0.7 : 0.55; mid = this.quitAsk ? '' : T('pause'); midCols = WHITE; cta = this.quitAsk ? '' : T('tapresume');
     } else if (st === 'arrive'){
       if (this.arriveT > 0.4){ arrA = this.altCity ? T('div_land') : T('welcome'); arrC = cname(this.altCity || CITY(leg + 1)).toUpperCase(); }
     } else if (st === 'over' && this.overT > 0.35){
@@ -2110,6 +2122,21 @@ class Sigmet extends Phaser.Scene {
     if (fault && this.insp.visible){ const now = performance.now(); const dtI = Math.min(0.1, (now - (this.inspLast || now)) / 1000); this.inspLast = now; this.renderInspector(dtI, GW, GH); } else this.inspLast = 0;
     this.setT(this.tSub, sub, GW / 2, st === 'title' ? GH * 0.64 + 32 * s : GH * 0.3);
     this.setT(this.tNew, nw, GW / 2, GH * 0.64 + 58 * s);
+    // pausa: botón para volver al menú principal y su confirmación
+    { const qg = this.quitG; qg.clear(); this.bQuit = this.bYes = this.bNo = null;
+      const box = (o, col, minW = 0) => { const b = o.getBounds(), pad = 12 * s, w = Math.max(b.width + pad * 2, minW), B = {x: b.centerX - w / 2, y: b.y - pad * 0.6, w, h: b.height + pad * 1.2};
+        qg.lineStyle(2 * s, col, 0.85); qg.strokeRoundedRect(B.x, B.y, B.w, B.h, 8 * s); return B; };
+      const ask = st === 'pause' && this.quitAsk;
+      if (st === 'pause' && !ask){ this.setT(this.tQuit, T('quit'), GW / 2, GH * 0.64 + 70 * s, GOLD); this.bQuit = box(this.tQuit, 0xF2BD19); } else this.tQuit.setVisible(false);
+      if (ask){
+        const tw = Math.min(GW * 0.9, 420 * s);
+        this.setT(this.tAsk, this.wrapTo(this.tAsk, T('quitAsk'), tw), GW / 2, GH * 0.3); this.tAsk.setAlign('center');
+        this.setT(this.tAskSub, T('quitSub'), GW / 2, GH * 0.3 + this.tAsk.displayHeight + 10 * s);
+        const yb = GH * 0.3 + this.tAsk.displayHeight + this.tAskSub.displayHeight + 44 * s, gap = Math.min(GW * 0.16, 90 * s);
+        this.setT(this.tYes, T('yes'), GW / 2 - gap, yb); this.setT(this.tNo, T('no'), GW / 2 + gap, yb);
+        this.bYes = box(this.tYes, 0x2ad05a, 96 * s); this.bNo = box(this.tNo, 0xe8342a, 96 * s);
+      } else { this.tAsk.setVisible(false); this.tAskSub.setVisible(false); this.tYes.setVisible(false); this.tNo.setVisible(false); }
+    }
     this.setT(this.tArrive, arrA, GW / 2, GH * 0.2);
     this.setT(this.tArriveCity, arrC, GW / 2, GH * 0.2 + 20 * s);
     this.setT(this.tPay, st === 'arrive' && this.arriveT > 0.6 ? T('paid') + ' +' + money(this.legPaid) : '', GW / 2, GH * 0.2 + 20 * s + this.tArriveCity.displayHeight + 8 * s, GREEN);
