@@ -24,7 +24,7 @@ const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], 
 const STR = {
   es: {tag: 'DE BUENOS AIRES A ISLA DE PASCUA', start: 'TOCÁ PARA DESPEGAR', resume: 'TOCÁ PARA SEGUIR VIAJE', controls: 'Mantené presionado para subir · Soltá para bajar',
     next: 'Próximo destino: {c}', best: 'RÉCORD {n} H', newtrip: 'Empezar de nuevo desde Buenos Aires', hold: 'Mantené presionado para subir',
-    pause: 'PAUSA', tapresume: 'Tocá para seguir', quit: 'VOLVER AL MENÚ PRINCIPAL', quitAsk: '¿VOLVER AL MENÚ PRINCIPAL?', quitSub: 'Abandonar el tramo te suma un expediente ({n}/3)', quitLast: 'Es tu último expediente: se suspende la licencia y el viaje vuelve a empezar', yes: 'SÍ', no: 'NO', welcome: 'BIENVENIDO A', points: 'HORAS DE VUELO: {n}', record: '¡NUEVO RÉCORD!',
+    pause: 'PAUSA', tapresume: 'Tocá para seguir', home: '< AVIACIONLINE.COM', quit: 'VOLVER AL MENÚ PRINCIPAL', quitAsk: '¿VOLVER AL MENÚ PRINCIPAL?', quitSub: 'Abandonar el tramo te suma un expediente ({n}/3)', quitLast: 'Es tu último expediente: se suspende la licencia y el viaje vuelve a empezar', yes: 'SÍ', no: 'NO', welcome: 'BIENVENIDO A', points: 'HORAS DE VUELO: {n}', record: '¡NUEVO RÉCORD!',
     retry: 'TOCÁ PARA REINTENTAR EL TRAMO', lives: 'EXPEDIENTES: {n}/3', gameover: 'LICENCIA SUSPENDIDA', file: 'EXPEDIENTE N° {n}', hrs: 'HORAS DE VUELO', tomenu: 'TOCÁ PARA VOLVER AL MENÚ', lifeup: '-1 EXPEDIENTE',
     divert: 'DESVÍO A {c}', goback: 'REGRESO A {c}', emer_ok: 'EMERGENCIA RESUELTA +100', div_land: 'ATERRIZAJE EN',
     d_hypoxia: '¡HIPOXIA!', depress: '¡DESPRESURIZACIÓN!', depress_sub: 'BAJÁ DE 10.000 FT', ft10: '10.000 FT', n_depress: '¡DESPRESURIZACIÓN!', b_depress: 'VOLÁ POR DEBAJO DE 10.000 FT', o2: 'O2',
@@ -46,7 +46,7 @@ const STR = {
     won: '¡RUTA COMPLETA!', god: 'MODO SULLY', music: 'SONIDO', godon: 'MODO SULLY ON', godoff: 'MODO SULLY OFF', ra_ok: 'RA OK +10'},
   en: {tag: 'FROM BUENOS AIRES TO EASTER ISLAND', start: 'TAP TO TAKE OFF', resume: 'TAP TO CONTINUE YOUR TRIP', controls: 'Hold to climb · Release to descend',
     next: 'Next destination: {c}', best: 'BEST {n} H', newtrip: 'Start over from Buenos Aires', hold: 'Hold to climb',
-    pause: 'PAUSE', tapresume: 'Tap to resume', quit: 'BACK TO MAIN MENU', quitAsk: 'BACK TO THE MAIN MENU?', quitSub: 'Abandoning the leg adds an incident file ({n}/3)', quitLast: 'This is your last incident file: your license is suspended and the trip starts over', yes: 'YES', no: 'NO', welcome: 'WELCOME TO', points: 'FLIGHT HOURS: {n}', record: 'NEW RECORD!',
+    pause: 'PAUSE', tapresume: 'Tap to resume', home: '< AVIACIONLINE.COM', quit: 'BACK TO MAIN MENU', quitAsk: 'BACK TO THE MAIN MENU?', quitSub: 'Abandoning the leg adds an incident file ({n}/3)', quitLast: 'This is your last incident file: your license is suspended and the trip starts over', yes: 'YES', no: 'NO', welcome: 'WELCOME TO', points: 'FLIGHT HOURS: {n}', record: 'NEW RECORD!',
     retry: 'TAP TO RETRY THE LEG', lives: 'INCIDENT FILES: {n}/3', gameover: 'LICENSE SUSPENDED', file: 'INCIDENT FILE #{n}', hrs: 'FLIGHT HOURS', tomenu: 'TAP TO RETURN TO MENU', lifeup: '-1 INCIDENT FILE',
     divert: 'DIVERTING TO {c}', goback: 'RETURNING TO {c}', emer_ok: 'EMERGENCY HANDLED +100', div_land: 'LANDED IN',
     d_hypoxia: 'HYPOXIA!', depress: 'DEPRESSURIZATION!', depress_sub: 'DESCEND BELOW 10,000 FT', ft10: '10,000 FT', n_depress: 'DEPRESSURIZATION!', b_depress: 'STAY BELOW 10,000 FT', o2: 'O2',
@@ -68,7 +68,7 @@ const STR = {
     won: 'ROUTE COMPLETE!', god: 'SULLY MODE', music: 'SOUND', godon: 'SULLY MODE ON', godoff: 'SULLY MODE OFF', ra_ok: 'RA OK +10'},
   pt: {tag: 'DE BUENOS AIRES À ILHA DE PÁSCOA', start: 'TOQUE PARA DECOLAR', resume: 'TOQUE PARA CONTINUAR A VIAGEM', controls: 'Segure para subir · Solte para descer',
     next: 'Próximo destino: {c}', best: 'RECORDE {n} H', newtrip: 'Recomeçar de Buenos Aires', hold: 'Segure para subir',
-    pause: 'PAUSA', tapresume: 'Toque para continuar', quit: 'VOLTAR AO MENU PRINCIPAL', quitAsk: 'VOLTAR AO MENU PRINCIPAL?', quitSub: 'Abandonar o trecho soma um processo ({n}/3)', quitLast: 'É o seu último processo: a licença é suspensa e a viagem recomeça', yes: 'SIM', no: 'NÃO', welcome: 'BEM-VINDO A', points: 'HORAS DE VOO: {n}', record: 'NOVO RECORDE!',
+    pause: 'PAUSA', tapresume: 'Toque para continuar', home: '< AVIACIONLINE.COM', quit: 'VOLTAR AO MENU PRINCIPAL', quitAsk: 'VOLTAR AO MENU PRINCIPAL?', quitSub: 'Abandonar o trecho soma um processo ({n}/3)', quitLast: 'É o seu último processo: a licença é suspensa e a viagem recomeça', yes: 'SIM', no: 'NÃO', welcome: 'BEM-VINDO A', points: 'HORAS DE VOO: {n}', record: 'NOVO RECORDE!',
     retry: 'TOQUE PARA TENTAR DE NOVO', lives: 'PROCESSOS: {n}/3', gameover: 'LICENÇA SUSPENSA', file: 'PROCESSO N° {n}', hrs: 'HORAS DE VOO', tomenu: 'TOQUE PARA VOLTAR AO MENU', lifeup: '-1 PROCESSO',
     divert: 'DESVIO PARA {c}', goback: 'RETORNO A {c}', emer_ok: 'EMERGENCIA RESOLVIDA +100', div_land: 'POUSO EM',
     d_hypoxia: 'HIPÓXIA!', depress: 'DESPRESSURIZAÇÃO!', depress_sub: 'DESÇA ABAIXO DE 10.000 FT', ft10: '10.000 FT', n_depress: 'DESPRESSURIZAÇÃO!', b_depress: 'VOE ABAIXO DE 10.000 FT', o2: 'O2',
@@ -238,6 +238,7 @@ const learnTopic = (cfg, fromCode, toCode) => {
   if (cfg.weather === 'storm') return 'sigmet';
   return null;
 };
+const HOME_URL = 'https://www.aviacionline.com/';
 const DEATH_TOPIC = {d_hypoxia: 'hypoxia', d_bolt: 'rayo', d_coll: 'tcas', d_overrun: 'overrun', d_hard: 'hard', d_stall: 'stall', d_ground: 'cfit', d_ditch: 'ditch', d_short: 'approach', d_long: 'overrun'};
 const cname = c => typeof c.name === 'string' ? c.name : c.name[LANG];
 // ida por las 13 capitales sudamericanas, vuelta de 25 tramos por Centro y Norteamérica (de La Habana a La Habana),
@@ -811,7 +812,7 @@ class Sigmet extends Phaser.Scene {
     this.tNew = txt(13, WHITE, 0.22);
     // pausa: volver al menú principal (con confirmación)
     this.quitG = this.add.graphics(); L.add(this.quitG);
-    this.tQuit = txt(14, GOLD, 0.2); this.tAsk = txt(20, WHITE, 0.18); this.tAskSub = txt(12, WHITE, 0.22); this.tYes = txt(20, GREEN, 0.18); this.tNo = txt(20, RED, 0.18);
+    this.tQuit = txt(14, GOLD, 0.2); this.tHome = txt(11, WHITE, 0.22); this.tAsk = txt(20, WHITE, 0.18); this.tAskSub = txt(12, WHITE, 0.22); this.tYes = txt(20, GREEN, 0.18); this.tNo = txt(20, RED, 0.18);
     this.tArrive = txt(15, WHITE, 0.2); this.tPay = txt(14, GREEN, 0.2); this.tCashHud = txt(11, GREEN, 0.25); this.tArriveCity = txt(38, GOLD);
     this.tVS = txt(12, WHITE, 0.25); this.tLand = txt(24, GOLD, 0.14); this.tLandPts = txt(16, WHITE, 0.2);
     this.tRA = txt(30, RED, 0.12); this.tLevelName = txt(16, GOLD, 0.18);
@@ -1254,6 +1255,12 @@ class Sigmet extends Phaser.Scene {
     if (p && st === 'play' && this.pauseBox){ const B = this.pauseBox; if (p.x > B.x && p.x < B.x + B.w && p.y > B.y && p.y < B.y + B.h){ sfx('tap'); this.pause(); return; } }
     if (p && this.sndBtn.visible){ const b = this.sndBtn.getBounds(), m = 10 * this.uiS; if (p.x > b.x - m && p.x < b.right + m && p.y > b.y - m && p.y < b.bottom + m){ this.openVol(); return; } }
     if (st === 'title'){
+      // vuelta al home de Aviacionline (sale del juego, también si está embebido en el sitio)
+      if (p && this.bHome && p.x > this.bHome.x && p.x < this.bHome.x + this.bHome.w && p.y > this.bHome.y && p.y < this.bHome.y + this.bHome.h){
+        sfx('tap'); track('vpa_home_click', {link_url: HOME_URL});
+        try { window.open(HOME_URL, '_top'); } catch (e) { location.href = HOME_URL; }
+        return;
+      }
       if (p && this.tLogoA.visible && this.tLogoA.getBounds().contains(p.x, p.y)){
         // 5 toques seguidos sobre "AVIACIONLINE" activan el modo dios
         const now = this.titleT; this.godTaps = (this.godTaps || []).filter(x => now - x < 3); this.godTaps.push(now);
@@ -2143,6 +2150,14 @@ class Sigmet extends Phaser.Scene {
         this.setT(this.tYes, T('yes'), GW / 2 - gap, yb); this.setT(this.tNo, T('no'), GW / 2 + gap, yb);
         this.bYes = box(this.tYes, 0x2ad05a, 96 * s); this.bNo = box(this.tNo, 0xe8342a, 96 * s);
       } else { this.tAsk.setVisible(false); this.tAskSub.setVisible(false); this.tYes.setVisible(false); this.tNo.setVisible(false); }
+      // portada: botón para volver al home de Aviacionline, arriba a la izquierda
+      this.bHome = null;
+      if (st === 'title' && !this.volOpen){
+        this.setT(this.tHome, T('home'), 0, 0, WHITE); this.tHome.setOrigin(0, 0).setPosition(16 * s, 14 * s);
+        const b = this.tHome.getBounds(), pad = 8 * s; this.bHome = {x: b.x - pad, y: b.y - pad * 0.6, w: b.width + pad * 2, h: b.height + pad * 1.2};
+        qg.fillStyle(0x0a0c22, 0.45); qg.fillRoundedRect(this.bHome.x, this.bHome.y, this.bHome.w, this.bHome.h, 6 * s);
+        qg.lineStyle(1.5 * s, 0xffffff, 0.75); qg.strokeRoundedRect(this.bHome.x, this.bHome.y, this.bHome.w, this.bHome.h, 6 * s);
+      } else this.tHome.setVisible(false);
     }
     this.setT(this.tArrive, arrA, GW / 2, GH * 0.2);
     this.setT(this.tArriveCity, arrC, GW / 2, GH * 0.2 + 20 * s);
