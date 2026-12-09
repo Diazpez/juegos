@@ -24,7 +24,7 @@ const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], 
 const STR = {
   es: {tag: 'DE BUENOS AIRES A ISLA DE PASCUA', start: 'TOCÁ PARA DESPEGAR', resume: 'TOCÁ PARA SEGUIR VIAJE', controls: 'Mantené presionado para subir · Soltá para bajar',
     next: 'Próximo destino: {c}', best: 'RÉCORD {n} H', newtrip: 'Empezar de nuevo desde Buenos Aires', hold: 'Mantené presionado para subir',
-    pause: 'PAUSA', tapresume: 'Tocá para seguir', quit: 'VOLVER AL MENÚ PRINCIPAL', quitAsk: '¿VOLVER AL MENÚ PRINCIPAL?', quitSub: 'Se pierde el avance de este tramo', yes: 'SÍ', no: 'NO', welcome: 'BIENVENIDO A', points: 'HORAS DE VUELO: {n}', record: '¡NUEVO RÉCORD!',
+    pause: 'PAUSA', tapresume: 'Tocá para seguir', quit: 'VOLVER AL MENÚ PRINCIPAL', quitAsk: '¿VOLVER AL MENÚ PRINCIPAL?', quitSub: 'Abandonar el tramo te suma un expediente ({n}/3)', quitLast: 'Es tu último expediente: se suspende la licencia y el viaje vuelve a empezar', yes: 'SÍ', no: 'NO', welcome: 'BIENVENIDO A', points: 'HORAS DE VUELO: {n}', record: '¡NUEVO RÉCORD!',
     retry: 'TOCÁ PARA REINTENTAR EL TRAMO', lives: 'EXPEDIENTES: {n}/3', gameover: 'LICENCIA SUSPENDIDA', file: 'EXPEDIENTE N° {n}', hrs: 'HORAS DE VUELO', tomenu: 'TOCÁ PARA VOLVER AL MENÚ', lifeup: '-1 EXPEDIENTE',
     divert: 'DESVÍO A {c}', goback: 'REGRESO A {c}', emer_ok: 'EMERGENCIA RESUELTA +100', div_land: 'ATERRIZAJE EN',
     d_hypoxia: '¡HIPOXIA!', depress: '¡DESPRESURIZACIÓN!', depress_sub: 'BAJÁ DE 10.000 FT', ft10: '10.000 FT', n_depress: '¡DESPRESURIZACIÓN!', b_depress: 'VOLÁ POR DEBAJO DE 10.000 FT', o2: 'O2',
@@ -46,7 +46,7 @@ const STR = {
     won: '¡RUTA COMPLETA!', god: 'MODO SULLY', music: 'SONIDO', godon: 'MODO SULLY ON', godoff: 'MODO SULLY OFF', ra_ok: 'RA OK +10'},
   en: {tag: 'FROM BUENOS AIRES TO EASTER ISLAND', start: 'TAP TO TAKE OFF', resume: 'TAP TO CONTINUE YOUR TRIP', controls: 'Hold to climb · Release to descend',
     next: 'Next destination: {c}', best: 'BEST {n} H', newtrip: 'Start over from Buenos Aires', hold: 'Hold to climb',
-    pause: 'PAUSE', tapresume: 'Tap to resume', quit: 'BACK TO MAIN MENU', quitAsk: 'BACK TO THE MAIN MENU?', quitSub: 'Progress on this leg will be lost', yes: 'YES', no: 'NO', welcome: 'WELCOME TO', points: 'FLIGHT HOURS: {n}', record: 'NEW RECORD!',
+    pause: 'PAUSE', tapresume: 'Tap to resume', quit: 'BACK TO MAIN MENU', quitAsk: 'BACK TO THE MAIN MENU?', quitSub: 'Abandoning the leg adds an incident file ({n}/3)', quitLast: 'This is your last incident file: your license is suspended and the trip starts over', yes: 'YES', no: 'NO', welcome: 'WELCOME TO', points: 'FLIGHT HOURS: {n}', record: 'NEW RECORD!',
     retry: 'TAP TO RETRY THE LEG', lives: 'INCIDENT FILES: {n}/3', gameover: 'LICENSE SUSPENDED', file: 'INCIDENT FILE #{n}', hrs: 'FLIGHT HOURS', tomenu: 'TAP TO RETURN TO MENU', lifeup: '-1 INCIDENT FILE',
     divert: 'DIVERTING TO {c}', goback: 'RETURNING TO {c}', emer_ok: 'EMERGENCY HANDLED +100', div_land: 'LANDED IN',
     d_hypoxia: 'HYPOXIA!', depress: 'DEPRESSURIZATION!', depress_sub: 'DESCEND BELOW 10,000 FT', ft10: '10,000 FT', n_depress: 'DEPRESSURIZATION!', b_depress: 'STAY BELOW 10,000 FT', o2: 'O2',
@@ -68,7 +68,7 @@ const STR = {
     won: 'ROUTE COMPLETE!', god: 'SULLY MODE', music: 'SOUND', godon: 'SULLY MODE ON', godoff: 'SULLY MODE OFF', ra_ok: 'RA OK +10'},
   pt: {tag: 'DE BUENOS AIRES À ILHA DE PÁSCOA', start: 'TOQUE PARA DECOLAR', resume: 'TOQUE PARA CONTINUAR A VIAGEM', controls: 'Segure para subir · Solte para descer',
     next: 'Próximo destino: {c}', best: 'RECORDE {n} H', newtrip: 'Recomeçar de Buenos Aires', hold: 'Segure para subir',
-    pause: 'PAUSA', tapresume: 'Toque para continuar', quit: 'VOLTAR AO MENU PRINCIPAL', quitAsk: 'VOLTAR AO MENU PRINCIPAL?', quitSub: 'O progresso deste trecho será perdido', yes: 'SIM', no: 'NÃO', welcome: 'BEM-VINDO A', points: 'HORAS DE VOO: {n}', record: 'NOVO RECORDE!',
+    pause: 'PAUSA', tapresume: 'Toque para continuar', quit: 'VOLTAR AO MENU PRINCIPAL', quitAsk: 'VOLTAR AO MENU PRINCIPAL?', quitSub: 'Abandonar o trecho soma um processo ({n}/3)', quitLast: 'É o seu último processo: a licença é suspensa e a viagem recomeça', yes: 'SIM', no: 'NÃO', welcome: 'BEM-VINDO A', points: 'HORAS DE VOO: {n}', record: 'NOVO RECORDE!',
     retry: 'TOQUE PARA TENTAR DE NOVO', lives: 'PROCESSOS: {n}/3', gameover: 'LICENÇA SUSPENSA', file: 'PROCESSO N° {n}', hrs: 'HORAS DE VOO', tomenu: 'TOQUE PARA VOLTAR AO MENU', lifeup: '-1 PROCESSO',
     divert: 'DESVIO PARA {c}', goback: 'RETORNO A {c}', emer_ok: 'EMERGENCIA RESOLVIDA +100', div_land: 'POUSO EM',
     d_hypoxia: 'HIPÓXIA!', depress: 'DESPRESSURIZAÇÃO!', depress_sub: 'DESÇA ABAIXO DE 10.000 FT', ft10: '10.000 FT', n_depress: 'DESPRESSURIZAÇÃO!', b_depress: 'VOE ABAIXO DE 10.000 FT', o2: 'O2',
@@ -1296,7 +1296,13 @@ class Sigmet extends Phaser.Scene {
     if (st === 'pause'){
       const inB = B => p && B && p.x > B.x && p.x < B.x + B.w && p.y > B.y && p.y < B.y + B.h;
       if (this.quitAsk){
-        if (inB(this.bYes)){ sfx('tap'); this.quitAsk = false; track('vpa_quit_to_menu', {level: this.trip.leg + 1}); this.goTitle(); }
+        if (inB(this.bYes)){
+          // abandonar el tramo cuesta un expediente; con el último se suspende la licencia y el viaje empieza de cero
+          sfx('deny'); this.quitAsk = false; this.trip.files++;
+          track('vpa_quit_to_menu', {level: this.trip.leg + 1, files: this.trip.files});
+          if (this.trip.files >= MAX_LIVES){ track('vpa_license_suspended', {level: this.trip.leg + 1, flight_hours: this.score, cause: 'quit'}); this.trip = newTrip(); }
+          this.saveTrip(); this.goTitle();
+        }
         else if (inB(this.bNo)){ sfx('tap'); this.quitAsk = false; }
         return;
       }
@@ -2131,7 +2137,8 @@ class Sigmet extends Phaser.Scene {
       if (ask){
         const tw = Math.min(GW * 0.9, 420 * s);
         this.setT(this.tAsk, this.wrapTo(this.tAsk, T('quitAsk'), tw), GW / 2, GH * 0.3); this.tAsk.setAlign('center');
-        this.setT(this.tAskSub, T('quitSub'), GW / 2, GH * 0.3 + this.tAsk.displayHeight + 10 * s);
+        const nf = this.trip.files + 1;
+        this.setT(this.tAskSub, this.wrapTo(this.tAskSub, nf >= MAX_LIVES ? T('quitLast') : T('quitSub', {n: nf}), tw), GW / 2, GH * 0.3 + this.tAsk.displayHeight + 10 * s, nf >= MAX_LIVES ? ORANGE : WHITE); this.tAskSub.setAlign('center');
         const yb = GH * 0.3 + this.tAsk.displayHeight + this.tAskSub.displayHeight + 44 * s, gap = Math.min(GW * 0.16, 90 * s);
         this.setT(this.tYes, T('yes'), GW / 2 - gap, yb); this.setT(this.tNo, T('no'), GW / 2 + gap, yb);
         this.bYes = box(this.tYes, 0x2ad05a, 96 * s); this.bNo = box(this.tNo, 0xe8342a, 96 * s);
