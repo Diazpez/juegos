@@ -527,8 +527,8 @@ const SFX = (() => {
       scribble: sr => gen(sr, 0.09, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 2500) * (x - (st.y || 0)); return (x - st.y) * 0.16 * (0.5 + 0.5 * Math.sin(t * TAU * 55)) * Math.sin(Math.PI * t / 0.09); }),
     };
   })();
-  // avisos de voz del TCAS: 5 dB más arriba que el resto de los efectos (los archivos tienen margen: picos en -12 dB)
-  const VOICE = {traffic: 1.778, climb: 1.778, descend: 1.778, clear: 1.778};
+  // avisos de voz del TCAS: 8 dB más arriba que el resto de los efectos (los archivos tienen margen: picos en -12 dB)
+  const VOICE = {traffic: 2.512, climb: 2.512, descend: 2.512, clear: 2.512};
   const GAP = {traffic: 1.3, climb: 1.3, descend: 1.3, clear: 1.3, point: 0.05, scribble: 0.08, zap: 0.35, thunder: 2.2, thunderNear: 2.5, whoosh: 0.25};
   // nivel de cada efecto (pico), para que ninguno tape a los demás
   const LEVEL = {engine: 0.6, start: 0.6, tap: 0.3, point: 0.3, scribble: 0.25, zap: 0.35, thunder: 0.6, thunderNear: 0.85, whoosh: 0.45, buy: 0.4, life: 0.4, deny: 0.4, arrive: 0.45, gameover: 0.5, crash: 0.8, bolt: 0.75, stamp: 0.7, peek: 0.45};
@@ -1419,9 +1419,11 @@ class Sigmet extends Phaser.Scene {
     this.hh = HOTHIGH[CITY(leg).code] || null; this.perf = this.hh ? this.hh.perf : 1;
     this.rwA = {s: -70, len: Math.round(330 / Math.sqrt(this.perf))}; this.rwB = {s: this.legDist - 270, len: 320};
     this.dep = null; this.o2 = 100; this.airT = 0; this.depOn = false; this.altCity = null;
-    // falla de presurización: puede pasar en cualquier tramo (salvo los primeros y el final)
+    // falla de presurización: puede pasar en cualquier tramo (salvo los primeros y el final),
+    // pero no se repite dentro de los 4 tramos siguientes a la última (ni al reintentar ese mismo tramo)
     { let force = false; try { force = /despresuriz|depress/.test(location.hash); } catch (e) {}
-      this.depPlan = force || (n >= 4 && n !== LEGS && cfg.special !== 'ra' && Math.random() < 0.18) ? {at: force ? 0.3 : rand(0.22, 0.6)} : null; } this.autoPilot = !!(this.trip.buys || {}).myplane; this.cmte = {t: 0.8, i: 0, said: {}, msg: null}; this.godT = (this.trip.buys || {}).god ? 20 : 0; this.godArmed = false; this.phase = 'ground'; this.landBonus = 0; this.landMsg = null; this.gear = 1; this.v1Called = false; this.hold = false; this.ra = null;
+      const ld = this.trip.lastDep, rested = ld == null || n < ld || n - ld >= 4;
+      this.depPlan = force || (rested && n >= 4 && n !== LEGS && cfg.special !== 'ra' && Math.random() < 0.18) ? {at: force ? 0.3 : rand(0.22, 0.6)} : null; } this.autoPilot = !!(this.trip.buys || {}).myplane; this.cmte = {t: 0.8, i: 0, said: {}, msg: null}; this.godT = (this.trip.buys || {}).god ? 20 : 0; this.godArmed = false; this.phase = 'ground'; this.landBonus = 0; this.landMsg = null; this.gear = 1; this.v1Called = false; this.hold = false; this.ra = null;
     Object.assign(this.P, {y: this.gy - 6.7, vy: 0, ang: 0, alive: true});
     this.player.setVisible(true);
     this.setScenery(cfg.special === 'pacific');
@@ -1725,7 +1727,7 @@ class Sigmet extends Phaser.Scene {
   // despresurización: después del despegue caen las máscaras; arriba de 10.000 ft el oxígeno baja
   // dispara la despresurización: alarga el tramo 30 s y desvía o vuelve al origen
   startDepress(){
-    this.depOn = true; this.depT0 = 0;
+    this.depOn = true; this.depT0 = 0; this.trip.lastDep = this.trip.leg + 1; this.saveTrip();
     const ext = this.cruise * 30, leg = this.trip.leg, from = CITY(leg), to = CITY(leg + 1);
     this.legDist += ext; this.rwB.s += ext;
     // temprano en el vuelo: regreso al origen; más tarde: desvío al aeropuerto más cercano al destino
