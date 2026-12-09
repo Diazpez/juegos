@@ -382,9 +382,10 @@ const MUSIC = (() => {
   const a = new Audio(); a.src = TRACKS[ti]; a.loop = false; a.preload = 'auto'; a.volume = 0.5;
   // la música va más baja que los efectos: el control MUSICA en 10 equivale a este nivel
   const TRIM = 0.45;
-  // en iPhone/iPad el volumen de un <audio> es de solo lectura: la música pasa por una ganancia de Web Audio
-  // (el mismo contexto de los efectos) y así responden los controles de volumen
-  let mg = null;
+  // en iPhone/iPad el volumen de un <audio> es de solo lectura: solo ahí la música pasa por una ganancia de Web Audio
+  // (el mismo contexto de los efectos) para que respondan los controles; en el resto se usa el volumen del <audio>
+  const VOL_FIXED = (() => { try { const t = new Audio(); t.volume = 0.5; return Math.abs(t.volume - 0.5) > 0.01; } catch (e) { return false; } })();
+  let mg = VOL_FIXED ? null : false;
   const route = () => {
     if (mg) return true; if (mg === false) return false;
     const c = SFX.ctx; if (!c) return false;
@@ -395,9 +396,10 @@ const MUSIC = (() => {
   let special = null;   // tema especial (el tango del comandante) que reemplaza a la lista mientras dura
   a.addEventListener('ended', () => { if (special){ a.currentTime = 0; play(); return; } ti = (ti + 1) % TRACKS.length; a.src = TRACKS[ti]; play(); });
   let unlocked = false, target = 0.5, cur = 0.5;
-  const play = () => { if (!on || document.hidden || VOL.music() <= 0) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); };
-  const unlock = () => { unlocked = true; play(); };
-  ['pointerdown', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, {passive: true}));
+  const play = () => { if (!on || document.hidden || VOL.music() <= 0) return; if (mg) SFX.resume(); const p = a.play(); if (p && p.catch) p.catch(() => {}); };
+  // el primer gesto habilita el audio: en iPhone primero se arma el contexto y la ruta, y recién después suena
+  const unlock = () => { unlocked = true; if (mg !== false){ SFX.ensure(); route(); } play(); };
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, {passive: true}));
   document.addEventListener('visibilitychange', () => { if (document.hidden) a.pause(); else if (unlocked){ SFX.resume(); play(); } });
   return {
     get on(){ return VOL.get('master') > 0; }, get el(){ return a; },
@@ -434,10 +436,10 @@ const SFX = (() => {
           ctx.decodeAudioData(u.buffer, b => { bufs[k] = b; }, () => {}); } catch (e) {}
       }
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     if (!unlock.pre){ unlock.pre = true; setTimeout(() => { for (const k of Object.keys(SYN)) synth(k); }, 50); }
   };
-  ['pointerdown', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, {passive: true}));
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, {passive: true}));
   // ---------- efectos arcade sintetizados en el propio juego (sin archivos) ----------
   const SYN = (() => {
     const TAU = Math.PI * 2;
@@ -555,7 +557,7 @@ const SFX = (() => {
       src.connect(g); g.connect(out); src.start();
     },
     sync(){ if (out) out.gain.setTargetAtTime(VOL.sfx() * 1.25, ctx.currentTime, 0.02); },
-    get ctx(){ return ctx; },
+    get ctx(){ return ctx; }, ensure(){ unlock(); },
     resume(){ if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); },
     // ruido de motor continuo durante el vuelo (nivel 0 = apagado)
     engine(level){
