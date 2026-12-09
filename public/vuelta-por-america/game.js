@@ -239,6 +239,8 @@ const learnTopic = (cfg, fromCode, toCode) => {
   return null;
 };
 const HOME_URL = 'https://www.aviacionline.com/';
+// atajos de prueba por la dirección (#nivel-N, #despresurizacion, #gestoria): solo fuera de aviacionline.com (vistas previas y local)
+const DEV_HASH = (() => { try { return !/(^|\.)aviacionline\.com$/.test(location.hostname); } catch (e) { return false; } })();
 const DEATH_TOPIC = {d_hypoxia: 'hypoxia', d_bolt: 'rayo', d_coll: 'tcas', d_overrun: 'overrun', d_hard: 'hard', d_stall: 'stall', d_ground: 'cfit', d_ditch: 'ditch', d_short: 'approach', d_long: 'overrun'};
 const cname = c => typeof c.name === 'string' ? c.name : c.name[LANG];
 // ida por las 13 capitales sudamericanas, vuelta de 25 tramos por Centro y Norteamérica (de La Habana a La Habana),
@@ -714,7 +716,7 @@ class Sigmet extends Phaser.Scene {
     const h = (location.hash || '').toLowerCase();
     if (h.includes('dios') || h.includes('god') || h.includes('sully')) this.toggleGod(true);
     const m = h.match(/nivel-?(\d+)|level-?(\d+)/);
-    if (m){ const n = clamp(+(m[1] || m[2]), 1, LEGS); this.trip.leg = n - 1; this.setMarks(this.trip.leg); }
+    if (m && DEV_HASH){ const n = clamp(+(m[1] || m[2]), 1, LEGS); this.trip.leg = n - 1; this.setMarks(this.trip.leg); }
 
     this.input.on('pointerdown', p => this.press(p));
     this.input.on('pointerup', () => this.release());
@@ -1057,7 +1059,7 @@ class Sigmet extends Phaser.Scene {
   openShop(){ this.shopOpen = true; this.shopC.setVisible(true); sfx('tap'); }
   // ---------- gestoría (oculta) ----------
   armPeek(){
-    let force = false; try { force = /toasty|gestoria/.test(location.hash); } catch (e) {}
+    let force = false; try { force = DEV_HASH && /toasty|gestoria/.test(location.hash); } catch (e) {}
     this.peek = null;
     if (this.trip.files > 0 && (force || Math.random() < 0.4)) this.peekAt = force ? 1 : rand(2, 7); else this.peekAt = -1;
   }
@@ -1450,7 +1452,7 @@ class Sigmet extends Phaser.Scene {
     this.dep = null; this.o2 = 100; this.airT = 0; this.depOn = false; this.altCity = null;
     // falla de presurización: puede pasar en cualquier tramo (salvo los primeros y el final),
     // pero no se repite dentro de los 4 tramos siguientes a la última (ni al reintentar ese mismo tramo)
-    { let force = false; try { force = /despresuriz|depress/.test(location.hash); } catch (e) {}
+    { let force = false; try { force = DEV_HASH && /despresuriz|depress/.test(location.hash); } catch (e) {}
       const ld = this.trip.lastDep, rested = ld == null || n < ld || n - ld >= 4;
       this.depPlan = force || (rested && n >= 4 && n !== LEGS && cfg.special !== 'ra' && Math.random() < 0.18) ? {at: force ? 0.3 : rand(0.22, 0.6)} : null; } this.autoPilot = !!(this.trip.buys || {}).myplane; this.cmte = {t: 0.8, i: 0, said: {}, msg: null}; this.godT = (this.trip.buys || {}).god ? 20 : 0; this.godArmed = false; this.phase = 'ground'; this.landBonus = 0; this.landMsg = null; this.gear = 1; this.v1Called = false; this.hold = false; this.ra = null;
     Object.assign(this.P, {y: this.gy - 6.7, vy: 0, ang: 0, alive: true});
