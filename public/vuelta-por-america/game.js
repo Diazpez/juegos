@@ -644,18 +644,20 @@ class Sigmet extends Phaser.Scene {
     this.markFrom = img('lm_obelisco', -999, gy + 1, 5.5).setOrigin(0.5, 1).setLighting(true);
     this.markTo = img('lm_salvo', -999, gy + 1, 5.5).setOrigin(0.5, 1).setLighting(true);
     // carteles de Aviacionline (en tierra) o barcos con cartel (sobre el Pacífico)
+    // van por delante de las nubes (profundidad 10) para que una nube baja nunca los tape
+    const BOARD_D = 10.5;
     this.boards = []; this.boardsN = []; this.boardsG = []; this.ships = []; this.shipLights = [];
     for (let i = 0; i < 3; i++){
       this.ships.push(img('ship', -999, gy + 6, 6.45).setOrigin(0.5, 1).setDisplaySize(...this.shipSize).setLighting(true).setVisible(false));
       this.shipLights.push(img('glow', -999, 0, 6.53).setBlendMode(Phaser.BlendModes.ADD).setTint(0x40ff70).setDisplaySize(4, 4).setVisible(false));
-      this.boards.push(img('billboard', -999, gy + 1.5, 6.5).setOrigin(0.5, 1).setDisplaySize(...this.bbSize).setLighting(true));
-      this.boardsN.push(img('billboardLit', -999, gy + 1.5, 6.51).setOrigin(0.5, 1).setDisplaySize(...this.bbSize).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0));
-      this.boardsG.push(img('glow', -999, 0, 6.52).setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff0c8).setAlpha(0));
+      this.boards.push(img('billboard', -999, gy + 1.5, BOARD_D).setOrigin(0.5, 1).setDisplaySize(...this.bbSize).setLighting(true));
+      this.boardsN.push(img('billboardLit', -999, gy + 1.5, BOARD_D + 0.01).setOrigin(0.5, 1).setDisplaySize(...this.bbSize).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0));
+      this.boardsG.push(img('glow', -999, 0, BOARD_D + 0.02).setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff0c8).setAlpha(0));
     }
     // cartel con frase (uno por vez; ancho variable)
-    this.tbImg = img('billboard', -9999, gy + 1.5, 6.5).setOrigin(0.5, 1).setLighting(true);
-    this.tbLit = img('billboard', -9999, gy + 1.5, 6.51).setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-    this.tbGlow = img('glow', -9999, 0, 6.52).setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff0c8).setAlpha(0);
+    this.tbImg = img('billboard', -9999, gy + 1.5, BOARD_D).setOrigin(0.5, 1).setLighting(true);
+    this.tbLit = img('billboard', -9999, gy + 1.5, BOARD_D + 0.01).setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    this.tbGlow = img('glow', -9999, 0, BOARD_D + 0.02).setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff0c8).setAlpha(0);
     this.tbPlan = null;
     this.airports = [0, 1].map(() => ({
       b: img('airport', -999, gy + 0.5, 6.6).setOrigin(0, 1).setDisplaySize(...this.apSize).setLighting(true),
