@@ -378,49 +378,80 @@ const VOL = (() => {
 })();
 const MUSIC = (() => {
   let on = true, lastMaster = 8;
-  // dos temas que se van alternando; cada sesión arranca por el siguiente
-  const TRACKS = ['musica.mp4', 'musica2.mp4', 'musica3.mp4'];
+  // temas que se van alternando; cada sesión arranca por el siguiente
+  const TRACKS = ['musica.mp4', 'musica2.mp4', 'musica3.mp4'], TANGO = 'tango.mp4';
   let ti = 0; try { ti = (+localStorage.getItem('aviacionline_vpa_tema') || 0) % TRACKS.length; localStorage.setItem('aviacionline_vpa_tema', String(ti + 1)); } catch (e) {}
-  const a = new Audio(); a.src = TRACKS[ti]; a.loop = false; a.preload = 'auto'; a.volume = 0.5;
   // la música va más baja que los efectos: el control MUSICA en 10 equivale a este nivel
   const TRIM = 0.45;
   // en iPhone/iPad el volumen de un <audio> es de solo lectura: solo ahí la música pasa por una ganancia de Web Audio
   // (el mismo contexto de los efectos) para que respondan los controles; en el resto se usa el volumen del <audio>
   const VOL_FIXED = (() => { try { const t = new Audio(); t.volume = 0.5; return Math.abs(t.volume - 0.5) > 0.01; } catch (e) { return false; } })();
   let mg = VOL_FIXED ? null : false;
+  // un <audio> por tema y nunca se le cambia la fuente: en iPhone, cambiarle la fuente a un <audio>
+  // conectado a Web Audio lo deja mudo (así se perdía el tango de "mío el avión" y el cambio de tema)
+  const els = {};
+  const hook = e => { try { if (mg && !e._vpa){ e._vpa = mg.context.createMediaElementSource(e); e._vpa.connect(mg); e.volume = 1; } } catch (x) {} };
+  const el = src => {
+    if (!els[src]){ const e = new Audio(); e.preload = src === TRACKS[ti] ? 'auto' : 'metadata'; e.loop = false; e.src = src; e.addEventListener('ended', () => ended(src)); els[src] = e; hook(e); }
+    return els[src];
+  };
   const route = () => {
     if (mg) return true; if (mg === false) return false;
     const c = SFX.ctx; if (!c) return false;
-    try { const src = c.createMediaElementSource(a); mg = c.createGain(); mg.gain.value = 0; src.connect(mg); mg.connect(c.destination); a.volume = 1; }
+    try { mg = c.createGain(); mg.gain.value = 0; mg.connect(c.destination); Object.values(els).forEach(hook); }
     catch (e) { mg = false; }
     return !!mg;
   };
   let special = null;   // tema especial (el tango del comandante) que reemplaza a la lista mientras dura
-  a.addEventListener('ended', () => { if (special){ a.currentTime = 0; play(); return; } ti = (ti + 1) % TRACKS.length; a.src = TRACKS[ti]; play(); });
+  const now = () => el(special || TRACKS[ti]);
+  const quiet = keep => Object.values(els).forEach(e => { if (e !== keep && !e.paused) e.pause(); });
   let unlocked = false, target = 0.5, cur = 0.5;
-  const play = () => { if (!on || document.hidden || VOL.music() <= 0) return; if (mg) SFX.resume(); const p = a.play(); if (p && p.catch) p.catch(() => {}); };
-  // el primer gesto habilita el audio: en iPhone primero se arma el contexto y la ruta, y recién después suena
-  const unlock = () => { unlocked = true; if (mg !== false){ SFX.ensure(); route(); } play(); };
+  const play = () => {
+    const e = now(); quiet(e);
+    if (!on || document.hidden || VOL.music() <= 0) return;
+    if (mg) SFX.resume(); const p = e.play(); if (p && p.catch) p.catch(() => {});
+  };
+  const ended = src => {
+    if (src !== (special || TRACKS[ti])) return;
+    if (!special){ ti = (ti + 1) % TRACKS.length; }
+    try { now().currentTime = 0; } catch (e) {}
+    play();
+  };
+  // el primer gesto habilita el audio: en iPhone se arma la ruta, se habilitan todos los temas (en silencio)
+  // para poder cambiarlos después sin otro toque, y recién ahí suena el actual
+  const unlock = () => {
+    unlocked = true;
+    if (mg !== false){
+      SFX.ensure(); route();
+      // se reintenta en cada toque hasta que cada tema quede habilitado (en iPhone el primer evento puede no contar)
+      if (mg) [...TRACKS, TANGO].forEach(src => { const e = el(src); if (e._ok || e._priming || e === now()) return; e._priming = true; e.muted = true;
+        const back = ok => () => { e._priming = false; if (ok) e._ok = true; if (e !== now()) e.pause(); e.muted = false; };
+        const p = e.play(); if (p && p.then) p.then(back(true), back(false)); else back(true)(); });
+    }
+    play();
+  };
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, {passive: true}));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) a.pause(); else if (unlocked){ SFX.resume(); play(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) quiet(null); else if (unlocked){ SFX.resume(); play(); } });
+  el(TRACKS[ti]);
   return {
-    get on(){ return VOL.get('master') > 0; }, get el(){ return a; },
+    get on(){ return VOL.get('master') > 0; }, get el(){ return now(); },
     // la tecla M silencia o restaura el volumen general
     toggle(){ if (VOL.get('master') > 0){ lastMaster = VOL.get('master'); VOL.set('master', 0); } else VOL.set('master', lastMaster || 8); },
-    sync(){ if (VOL.music() <= 0) a.pause(); else if (unlocked && a.paused) play(); },
+    sync(){ if (VOL.music() <= 0) quiet(null); else if (unlocked && now().paused) play(); },
     level(v){ target = v; },
     // pone un tema especial (o vuelve a la lista con null)
     special(src){
       if (src === special) return;
       special = src;
-      if (src){ a.src = src; a.currentTime = 0; } else { ti = (ti + 1) % TRACKS.length; a.src = TRACKS[ti]; }
-      if (unlocked) play();
+      if (!src) ti = (ti + 1) % TRACKS.length;
+      try { now().currentTime = 0; } catch (e) {}
+      if (unlocked) play(); else quiet(now());
     },
     tick(dt){
       cur = clamp(cur + clamp(target - cur, -dt * 0.6, dt * 0.6), 0, 1);
       // el tango del comandante ("mío el avión") va 3 dB más arriba que el resto de la música
       const v = clamp(cur * 2 * VOL.music() * TRIM * (special ? 1.413 : 1), 0, 1);
-      if (route()) mg.gain.setTargetAtTime(v, mg.context.currentTime, 0.04); else a.volume = v;
+      if (route()) mg.gain.setTargetAtTime(v, mg.context.currentTime, 0.04); else now().volume = v;
     },
   };
 })();
