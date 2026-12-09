@@ -14,7 +14,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rand = (a, b) => a + Math.random() * (b - a);
 const ease = t => t * t * (3 - 2 * t);
-const sfx = (name, vol) => { if (typeof SFX !== 'undefined') SFX.play(name, vol); };
+const sfx = (name, vol, rate) => { if (typeof SFX !== 'undefined') SFX.play(name, vol, rate); };
 
 const toInt = c => ((clamp(c[0], 0, 1) * 255) << 16) | ((clamp(c[1], 0, 1) * 255) << 8) | (clamp(c[2], 0, 1) * 255 | 0);
 const hexF = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255);
@@ -379,13 +379,25 @@ const MUSIC = (() => {
   const TRACKS = ['musica.mp4', 'musica2.mp4', 'musica3.mp4'];
   let ti = 0; try { ti = (+localStorage.getItem('aviacionline_vpa_tema') || 0) % TRACKS.length; localStorage.setItem('aviacionline_vpa_tema', String(ti + 1)); } catch (e) {}
   const a = new Audio(); a.src = TRACKS[ti]; a.loop = false; a.preload = 'auto'; a.volume = 0.5;
+  // la música va más baja que los efectos: el control MUSICA en 10 equivale a este nivel
+  const TRIM = 0.45;
+  // en iPhone/iPad el volumen de un <audio> es de solo lectura: la música pasa por una ganancia de Web Audio
+  // (el mismo contexto de los efectos) y así responden los controles de volumen
+  let mg = null;
+  const route = () => {
+    if (mg) return true; if (mg === false) return false;
+    const c = SFX.ctx; if (!c) return false;
+    try { const src = c.createMediaElementSource(a); mg = c.createGain(); mg.gain.value = 0; src.connect(mg); mg.connect(c.destination); a.volume = 1; }
+    catch (e) { mg = false; }
+    return !!mg;
+  };
   let special = null;   // tema especial (el tango del comandante) que reemplaza a la lista mientras dura
   a.addEventListener('ended', () => { if (special){ a.currentTime = 0; play(); return; } ti = (ti + 1) % TRACKS.length; a.src = TRACKS[ti]; play(); });
   let unlocked = false, target = 0.5, cur = 0.5;
   const play = () => { if (!on || document.hidden || VOL.music() <= 0) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); };
   const unlock = () => { unlocked = true; play(); };
   ['pointerdown', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, {passive: true}));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) a.pause(); else if (unlocked) play(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) a.pause(); else if (unlocked){ SFX.resume(); play(); } });
   return {
     get on(){ return VOL.get('master') > 0; }, get el(){ return a; },
     // la tecla M silencia o restaura el volumen general
@@ -399,7 +411,11 @@ const MUSIC = (() => {
       if (src){ a.src = src; a.currentTime = 0; } else { ti = (ti + 1) % TRACKS.length; a.src = TRACKS[ti]; }
       if (unlocked) play();
     },
-    tick(dt){ cur = clamp(cur + clamp(target - cur, -dt * 0.6, dt * 0.6), 0, 1); a.volume = clamp(cur * 2 * VOL.music(), 0, 1); },
+    tick(dt){
+      cur = clamp(cur + clamp(target - cur, -dt * 0.6, dt * 0.6), 0, 1);
+      const v = clamp(cur * 2 * VOL.music() * TRIM, 0, 1);
+      if (route()) mg.gain.setTargetAtTime(v, mg.context.currentTime, 0.04); else a.volume = v;
+    },
   };
 })();
 
@@ -481,16 +497,30 @@ const SFX = (() => {
         return st.y * 1.2 * Math.exp(-t * 2.4) + Math.sin(TAU * st.p) * 0.5 * Math.exp(-t * 5); }),
       bolt: sr => gen(sr, 1.6, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 180) * (x - (st.y || 0)); st.h = (st.h || 0) + lpA(sr, 4000) * (x - (st.h || 0));
         const crack = t < 0.09 ? st.h * 0.9 * (1 - t / 0.09) : 0; return crack + st.y * 3.2 * Math.min(1, t * 8) * Math.exp(-t * 1.6) * (0.7 + 0.3 * Math.sin(t * 23)); }),
-      thunder: sr => gen(sr, 1.6, (t, st) => { st.y = (st.y || 0) + lpA(sr, 130) * (rnd() - (st.y || 0)); return st.y * 3 * Math.min(1, t * 2.5) * Math.exp(-t * 1.5) * (0.6 + 0.4 * Math.sin(t * 17)); }),
+      // truenos: el retumbo vive en la banda media (80-600 Hz) para que se oiga también en el parlante del celular;
+      // "thunder" es el lejano (solo retumbo) y "thunderNear" el cercano (chasquido seco y después el retumbo)
+      thunder: sr => gen(sr, 3.2, (t, st) => {
+        const x = rnd(); st.b = (st.b || 0) + lpA(sr, 600) * (x - (st.b || 0)); st.c = (st.c || 0) + lpA(sr, 80) * (x - (st.c || 0));
+        if (!st.n || t > st.n){ st.n = t + 0.15 + Math.random() * 0.35; st.g = 0.35 + Math.random() * 0.65; }
+        st.e = (st.e ?? 0.4) + (st.g - (st.e ?? 0.4)) * 0.0006;
+        return ((st.b - st.c) * 2.4 * st.e + st.c * 1.6) * Math.min(1, t * 2.2) * Math.exp(-t * 1.05);
+      }),
+      thunderNear: sr => gen(sr, 3.4, (t, st) => {
+        const x = rnd(); st.a = (st.a || 0) + lpA(sr, 3200) * (x - (st.a || 0)); st.b = (st.b || 0) + lpA(sr, 700) * (x - (st.b || 0)); st.c = (st.c || 0) + lpA(sr, 80) * (x - (st.c || 0));
+        if (!st.n || t > st.n){ st.n = t + 0.08 + Math.random() * 0.22; st.g = 0.4 + Math.random() * 0.6; }
+        st.e = (st.e ?? 0.8) + (st.g - (st.e ?? 0.8)) * 0.0008;
+        const crack = t < 0.3 ? (st.a - st.b) * 2.4 * Math.exp(-t * 16) * (0.6 + 0.4 * Math.sin(t * 190)) : 0;
+        return crack + ((st.b - st.c) * 2.2 * st.e + st.c * 1.8) * Math.min(1, t * 9) * Math.exp(-t * 1.25);
+      }),
       cabin: sr => gen(sr, 0.6, (t, st) => { st.p = (st.p || 0) + 740 / sr; const on = ((t / 0.1) | 0) % 2 === 0 ? 1 : 0; return sq(st.p) * 0.22 * on * Math.min(1, (0.6 - t) * 20); }),
       zap: sr => gen(sr, 0.2, (t, st) => { if (!st.c || t > st.c){ st.c = t + 0.006; st.f = 200 + Math.random() * 900; } st.p = (st.p || 0) + st.f / sr; return sq(st.p) * rnd() * 0.25 * Math.exp(-t * 16); }),
       stamp: sr => gen(sr, 0.3, (t, st) => { st.y = (st.y || 0) + lpA(sr, 1200) * (rnd() - (st.y || 0)); st.p = (st.p || 0) + (95 - 140 * t) / sr; return Math.sin(TAU * st.p) * 0.7 * Math.exp(-t * 16) + st.y * 0.8 * Math.exp(-t * 40); }),
       scribble: sr => gen(sr, 0.09, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 2500) * (x - (st.y || 0)); return (x - st.y) * 0.16 * (0.5 + 0.5 * Math.sin(t * TAU * 55)) * Math.sin(Math.PI * t / 0.09); }),
     };
   })();
-  const GAP = {traffic: 1.3, climb: 1.3, descend: 1.3, clear: 1.3, point: 0.05, scribble: 0.08, zap: 0.35, thunder: 1, whoosh: 0.25};
+  const GAP = {traffic: 1.3, climb: 1.3, descend: 1.3, clear: 1.3, point: 0.05, scribble: 0.08, zap: 0.35, thunder: 2.2, thunderNear: 2.5, whoosh: 0.25};
   // nivel de cada efecto (pico), para que ninguno tape a los demás
-  const LEVEL = {engine: 0.6, start: 0.6, tap: 0.3, point: 0.3, scribble: 0.25, zap: 0.35, thunder: 0.5, whoosh: 0.45, buy: 0.4, life: 0.4, deny: 0.4, arrive: 0.45, gameover: 0.5, crash: 0.8, bolt: 0.75, stamp: 0.7, peek: 0.45};
+  const LEVEL = {engine: 0.6, start: 0.6, tap: 0.3, point: 0.3, scribble: 0.25, zap: 0.35, thunder: 0.6, thunderNear: 0.85, whoosh: 0.45, buy: 0.4, life: 0.4, deny: 0.4, arrive: 0.45, gameover: 0.5, crash: 0.8, bolt: 0.75, stamp: 0.7, peek: 0.45};
   const synth = k => { if (bufs[k] || !SYN[k]) return; const d = SYN[k](ctx.sampleRate); let pk = 0; for (const x of d) pk = Math.max(pk, Math.abs(x)); const g = pk ? (LEVEL[k] ?? 0.55) / pk : 1; for (let i = 0; i < d.length; i++) d[i] *= g; const b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); bufs[k] = b; };
   // caja registradora sintetizada: dos golpes del cajón y la campanita
   const makeCaja = () => {
@@ -512,7 +542,9 @@ const SFX = (() => {
       const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs.caja; g.gain.value = vol;
       src.connect(g); g.connect(out); src.start();
     },
-    sync(){ if (out) out.gain.value = VOL.sfx() * 1.25; },
+    sync(){ if (out) out.gain.setTargetAtTime(VOL.sfx() * 1.25, ctx.currentTime, 0.02); },
+    get ctx(){ return ctx; },
+    resume(){ if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); },
     // ruido de motor continuo durante el vuelo (nivel 0 = apagado)
     engine(level){
       if (!ctx) return;
@@ -533,12 +565,12 @@ const SFX = (() => {
     },
     get loaded(){ return Object.keys(bufs); },
     data(k){ if (ctx && !bufs[k]) synth(k); return bufs[k] ? Array.from(bufs[k].getChannelData(0)) : null; },
-    play(k, vol = 1){
+    play(k, vol = 1, rate = 1){
       if (!ctx || VOL.sfx() <= 0) return;
       if (!bufs[k]) synth(k);
       if (!bufs[k]) return;
       const now = ctx.currentTime; if (last[k] && now - last[k] < (GAP[k] ?? 0.1)) return; last[k] = now;
-      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[k]; g.gain.value = vol;
+      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[k]; g.gain.value = vol; src.playbackRate.value = rate;
       src.connect(g); g.connect(out); src.start();
     },
   };
@@ -1550,7 +1582,7 @@ class Sigmet extends Phaser.Scene {
     }
     const br = Math.random() < 0.6 ? [pts[2], [pts[2][0] + rand(-6, 6), pts[2][1] + rand(-6, 6)], [pts[2][0] + rand(-9, 9), pts[2][1] + rand(-9, 9)]] : null;
     c.bolts.push({p: pts, br, life: rand(0.07, 0.16)});
-    if (Math.abs(c.x - this.P.x) < this.W * 0.6) sfx('zap', 0.35);
+    if (Math.abs(c.x - this.P.x) < this.W * 0.6){ sfx('zap', 0.35); if (Math.random() < 0.45) this.time.delayedCall(rand(90, 320), () => this.state === 'play' && sfx('thunderNear', 0.9, rand(0.85, 1.1))); }
     if (Math.random() < 0.55){
       const l = this.boltLights.find(l => l.life <= 0) || this.boltLights[(Math.random() * this.boltLights.length) | 0];
       l.ref = c; l.ox = pts[1][0] * 0.6; l.oy = pts[1][1] * 0.6; l.life = l.max = rand(0.08, 0.18);
@@ -1588,7 +1620,7 @@ class Sigmet extends Phaser.Scene {
         if (this.wetMix) this.applyEnv(this.envA, this.envB, clamp(I * 0.85, 0, 1)); else this.applyEnv(this.envA, this.envB, 1);
       } else this.applyEnv(this.envA, this.envB, (prog - 0.15) / 0.7);
       // relámpagos lejanos en las tormentas
-      if (this.cfg.weather !== 'cavok' && this.cfg.weather !== 'rain' && Math.random() < dt * 0.12){ this.flash(this.cfg.time === 'auto' ? 0.12 : 0.22); this.time.delayedCall(rand(250, 1100), () => this.state === 'play' && sfx('thunder', 0.55)); }
+      if (this.cfg.weather !== 'cavok' && this.cfg.weather !== 'rain' && Math.random() < dt * 0.12){ this.flash(this.cfg.time === 'auto' ? 0.12 : 0.22); this.time.delayedCall(rand(400, 1600), () => this.state === 'play' && sfx('thunder', 0.9, rand(0.85, 1.1))); }
       if (this.autoPilot) this.autoFly(dt, gy);
       this.tickFlight(dt, gy);
       if (this.state === 'play') this.tickPlay(dt, d);
