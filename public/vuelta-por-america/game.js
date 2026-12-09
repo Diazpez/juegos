@@ -413,7 +413,8 @@ const MUSIC = (() => {
     },
     tick(dt){
       cur = clamp(cur + clamp(target - cur, -dt * 0.6, dt * 0.6), 0, 1);
-      const v = clamp(cur * 2 * VOL.music() * TRIM, 0, 1);
+      // el tango del comandante ("mío el avión") va 3 dB más arriba que el resto de la música
+      const v = clamp(cur * 2 * VOL.music() * TRIM * (special ? 1.413 : 1), 0, 1);
       if (route()) mg.gain.setTargetAtTime(v, mg.context.currentTime, 0.04); else a.volume = v;
     },
   };
@@ -526,6 +527,8 @@ const SFX = (() => {
       scribble: sr => gen(sr, 0.09, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 2500) * (x - (st.y || 0)); return (x - st.y) * 0.16 * (0.5 + 0.5 * Math.sin(t * TAU * 55)) * Math.sin(Math.PI * t / 0.09); }),
     };
   })();
+  // avisos de voz del TCAS: 2 dB más arriba que el resto de los efectos
+  const VOICE = {traffic: 1.259, climb: 1.259, descend: 1.259, clear: 1.259};
   const GAP = {traffic: 1.3, climb: 1.3, descend: 1.3, clear: 1.3, point: 0.05, scribble: 0.08, zap: 0.35, thunder: 2.2, thunderNear: 2.5, whoosh: 0.25};
   // nivel de cada efecto (pico), para que ninguno tape a los demás
   const LEVEL = {engine: 0.6, start: 0.6, tap: 0.3, point: 0.3, scribble: 0.25, zap: 0.35, thunder: 0.6, thunderNear: 0.85, whoosh: 0.45, buy: 0.4, life: 0.4, deny: 0.4, arrive: 0.45, gameover: 0.5, crash: 0.8, bolt: 0.75, stamp: 0.7, peek: 0.45};
@@ -578,7 +581,7 @@ const SFX = (() => {
       if (!bufs[k]) synth(k);
       if (!bufs[k]) return;
       const now = ctx.currentTime; if (last[k] && now - last[k] < (GAP[k] ?? 0.1)) return; last[k] = now;
-      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[k]; g.gain.value = vol; src.playbackRate.value = rate;
+      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[k]; g.gain.value = vol * (VOICE[k] || 1); src.playbackRate.value = rate;
       src.connect(g); g.connect(out); src.start();
     },
   };
