@@ -527,8 +527,8 @@ const SFX = (() => {
       scribble: sr => gen(sr, 0.09, (t, st) => { const x = rnd(); st.y = (st.y || 0) + lpA(sr, 2500) * (x - (st.y || 0)); return (x - st.y) * 0.16 * (0.5 + 0.5 * Math.sin(t * TAU * 55)) * Math.sin(Math.PI * t / 0.09); }),
     };
   })();
-  // avisos de voz del TCAS: 2 dB más arriba que el resto de los efectos
-  const VOICE = {traffic: 1.259, climb: 1.259, descend: 1.259, clear: 1.259};
+  // avisos de voz del TCAS: 5 dB más arriba que el resto de los efectos (los archivos tienen margen: picos en -12 dB)
+  const VOICE = {traffic: 1.778, climb: 1.778, descend: 1.778, clear: 1.778};
   const GAP = {traffic: 1.3, climb: 1.3, descend: 1.3, clear: 1.3, point: 0.05, scribble: 0.08, zap: 0.35, thunder: 2.2, thunderNear: 2.5, whoosh: 0.25};
   // nivel de cada efecto (pico), para que ninguno tape a los demás
   const LEVEL = {engine: 0.6, start: 0.6, tap: 0.3, point: 0.3, scribble: 0.25, zap: 0.35, thunder: 0.6, thunderNear: 0.85, whoosh: 0.45, buy: 0.4, life: 0.4, deny: 0.4, arrive: 0.45, gameover: 0.5, crash: 0.8, bolt: 0.75, stamp: 0.7, peek: 0.45};
